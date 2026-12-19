@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    >
+
+    <meta
+        name="theme-color"
+        content="#f8f1e7"
+    >
+
+    <meta
+        name="description"
+        content="Sebuah little something untuk Bolu Ubi."
+    >
+
+    <meta
+        name="author"
+        content="Tongzi🤾‍♂️"
+    >
+
+    <title>Bolu Ubi 🐣</title>
+
+    <!-- =========================================================
+         FONTS
+         ========================================================= -->
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com"
+    >
+
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- =========================================================
+         MATHJAX
+         Digunakan untuk persamaan nilai 18 pada Slide 2.
+         ========================================================= -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['\\(', '\\)']],
+                displayMath: [['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'global'
+            },
+            options: {
+                skipHtmlTags: [
+                    'script',
+                    'noscript',
+                    'style',
+                    'textarea',
+                    'pre',
+                    'code'
+                ]
+            }
+        };
+    </script>
+
+    <script
+        defer
+        src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"
+    ></script>
+
+    <!-- =========================================================
+         MAIN STYLESHEET
+         ========================================================= -->
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+</head>
+
+<body>
+
+    <!-- =========================================================
+         APP SHELL
+         ========================================================= -->
+    <main
+        id="app"
+        class="site"
+        data-app="bolu-ubi"
+        aria-label="Bolu Ubi birthday experience"
+    >
+
+        <!-- =====================================================
+             DECORATIVE ATMOSPHERE
+             ===================================================== -->
+        <div
+            class="decor-orb decor-orb--one"
+            aria-hidden="true"
+        ></div>
+
+        <div
+            class="decor-orb decor-orb--two"
+            aria-hidden="true"
+        ></div>
+
+        <!-- =====================================================
+             GLOBAL AUDIO
+             ===================================================== -->
+        <audio
+            id="music1"
+            class="site-audio"
+            src="music1.mp3"
+            preload="auto"
+            loop
+        ></audio>
+
+        <audio
+            id="music2"
+            class="site-audio"
+            src="music2.mp3"
+            preload="auto"
+            loop
+        ></audio>
+
+        <!-- =====================================================
+             GLOBAL SLIDE INDICATOR (6 SLIDES)
+             ===================================================== -->
+        <nav
+            class="scene-nav"
+            aria-label="Navigasi slide cerita"
+        >
+            <button
+                type="button"
+                class="is-active"
+                data-go="1"
+                aria-label="Slide 1"
+                aria-current="step"
+            ></button>
+
+            <button
+                type="button"
+                data-go="2"
+                aria-label="Slide 2"
+            ></button>
+
+            <button
+                type="button"
+                data-go="3"
+                aria-label="Slide 3"
+            ></button>
+
+            <button
+                type="button"
+                data-go="4"
+                aria-label="Slide 4"
+            ></button>
+
+            <button
+                type="button"
+                data-go="5"
+                aria-label="Slide 5"
+            ></button>
+
+            <button
+                type="button"
+                data-go="6"
+                aria-label="Slide 6"
+            ></button>
+        </nav>
+
+        <!-- =====================================================
+             SLIDE 01 — SAPAAN AWAL & PEMICU MUSIK
+             ===================================================== -->
+        <section
+            id="scene1"
+            class="scene scene--intro is-active"
+            data-scene="1"
+            aria-labelledby="slide1-title"
+        >
+            <div class="scene__inner scene__inner--center">
+
+                <div
+                    class="slide1-ornaments"
+                    aria-hidden="true"
+                >
+                    <span class="ornament ornament--top-left">✦ pssst...</span>
+                    <span class="ornament ornament--top-right">° · ✦</span>
+                    <span class="ornament ornament--bottom-left">~ ~ ~</span>
+                    <span class="ornament ornament--bottom-right">🐣 · ✦</span>
+                </div>
+
+                <div class="intro-content">
+                    <p class="eyebrow">
+                        slide 01 · opening
+                    </p>
+
+                    <h1
+                        id="slide1-title"
+                        class="intro-title"
+                    >
+                        aalooo my
+                        <em>bolu ubi🐣</em>
+                    </h1>
+
+                    <p class="intro-subtitle">
+                        ada sesuatu kecil yang disiapin buat kamu.
+                        <br>
+                        coba pencet tombol di bawah dulu yaa.
+                    </p>
+
+                    <div class="slide1-decor-strip" aria-hidden="true">
+                        <span>✦</span>
+                        <span>·</span>
+                        <span>✧</span>
+                        <span>·</span>
+                        <span>✦</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="btn btn--primary enter-btn"
+                        data-enter
+                        data-go="2"
+                        aria-label="Putar musik 1 dan lanjut ke Slide 2"
+                    >
+                        <span>bukaa duluuu</span>
+                        <span aria-hidden="true">→</span>
+                    </button>
+
+                    <p class="intro-signature">
+                        ~ Tongzi🤾‍♂️
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 02 — UCAPAN ULTAH (PERSAMAAN 18) & STIKER 1-3
+             ===================================================== -->
+        <section
+            id="scene2"
+            class="scene scene--age"
+            data-scene="2"
+            aria-labelledby="slide2-title"
+        >
+            <div class="scene__inner">
+
+                <div class="age-scene slide2-stage">
+
+                    <p class="eyebrow">
+                        slide 02 · birthday wish
+                    </p>
+
+                    <div class="slide2-sticker-field" aria-hidden="true">
+                        <img
+                            src="stiker1.png"
+                            alt=""
+                            class="sticker sticker--1 slide2-sticker slide2-sticker--a"
+                            loading="lazy"
+                        >
+
+                        <img
+                            src="stiker2.png"
+                            alt=""
+                            class="sticker sticker--2 slide2-sticker slide2-sticker--b"
+                            loading="lazy"
+                        >
+
+                        <img
+                            src="stiker3.png"
+                            alt=""
+                            class="sticker sticker--3 slide2-sticker slide2-sticker--c"
+                            loading="lazy"
+                        >
+                    </div>
+
+                    <div class="slide2-main">
+                        <h2
+                            id="slide2-title"
+                            class="age-lead"
+                        >
+                            selamat ulang tahun ke-
+                            <span class="highlight">persamaan ini</span>,
+                            Tata!
+                        </h2>
+
+                        <p class="age-small">
+                            angka umurnya sengaja ditulis pakai persamaan aja biar berasa
+                            nyambung sama kita—bukan teka-teki aneh-aneh kok.
+                            <br>
+                            umm... kalau dipanggil nenek talita skrng gimana ya, wlee.
+                        </p>
+
+                        <div
+                            class="math-card"
+                            data-equation
+                            aria-label="Persamaan nilai ulang tahun"
+                        >
+                            <div class="math-display">
+                                \[
+                                \frac{
+                                \Gamma^{\,2}\!\left(
+                                \sum_{k=1}^{4}
+                                \frac{\Gamma(k)}{\Gamma(k)}
+                                \right)
+                                }{
+                                \Gamma\!\left(
+                                \sum_{k=1}^{3}
+                                \frac{\Gamma(k)}{\Gamma(k)}
+                                \right)
+                                }
+                                \,
+                                \frac{
+                                \int_{\mathbb R}
+                                e^{-\lVert x\rVert^2}\,dx
+                                }{
+                                \sqrt{\det(\pi I)}
+                                }
+                                \,
+                                \exp\!\left[
+                                \frac{1}{2\pi i}
+                                \oint_{\partial\mathbb D}
+                                \frac{dz}{z}
+                                -1
+                                \right]
+                                \,
+                                \det\!\left(
+                                e^{\operatorname{tr}(A)}
+                                e^{-A}
+                                \right)
+                                \]
+                            </div>
+                        </div>
+
+                        <p class="hand-label slide2-note">
+                            happy birthday, bolu ubi 🐣
+                        </p>
+                    </div>
+
+                    <div class="slide-actions">
+                        <button
+                            type="button"
+                            class="btn next-btn"
+                            data-go="3"
+                        >
+                            <span>lanjut ke slide 3</span>
+                            <span aria-hidden="true">→</span>
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 03 — HAL-HAL SEPUTAR DIA & PHOTO.JPG
+             ===================================================== -->
+        <section
+            id="scene3"
+            class="scene scene--portrait"
+            data-scene="3"
+            aria-labelledby="slide3-title"
+        >
+            <div class="scene__inner">
+
+                <div class="portrait-scene slide3-layout">
+
+                    <div class="photo-stage" data-photo>
+                        <figure class="photo-frame">
+                            <img
+                                src="photo.jpg"
+                                alt="Foto Tata"
+                                loading="lazy"
+                            >
+                        </figure>
+
+                        <span class="photo-caption" data-photo-caption>
+                            bolu ubi · my favorite one
+                        </span>
+                    </div>
+
+                    <div class="portrait__copy slide3-details">
+                        <p class="eyebrow portrait__eyebrow">
+                            slide 03 · about her
+                        </p>
+
+                        <h2
+                            id="slide3-title"
+                            class="portrait__title"
+                        >
+                            hal-hal seputar
+                            <em>kamu.</em>
+                        </h2>
+
+                        <p class="portrait__text">
+                            dari sisi ceria, tanggung jawab, dewasa, sampai bagian random,
+                            ngambek, dan plenger yang entah gimana selalu gampang keinget.
+                        </p>
+
+                        <div class="slide3-notes">
+                            <article class="paper-note note--tilt-left">
+                                <span class="meta-label">kesukaan</span>
+                                <p>Frappe Kopken &amp; nasi goreng.</p>
+                            </article>
+
+                            <article class="paper-note note--tilt-right">
+                                <span class="meta-label">detail kecil</span>
+                                <p>Tulisan tanganmu bagus, dan cara kamu menjalani hari selalu punya warna sendiri.</p>
+                            </article>
+
+                            <article class="paper-note note--tilt-left">
+                                <span class="meta-label">sekarang</span>
+                                <p>Masih bareng-bareng di proses dan side quest yang lagi jalan (termasuk PKWU hidroponik).</p>
+                            </article>
+                        </div>
+
+                        <p class="favorite-one">
+                            the girl behind all these stories.
+                        </p>
+
+                        <div class="slide-actions">
+                            <button
+                                type="button"
+                                class="btn next-btn"
+                                data-go="4"
+                            >
+                                <span>lanjut ke slide 4</span>
+                                <span aria-hidden="true">→</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 04 — RINGKASAN PERJALANAN (OSN SAMPAI SEKARANG)
+             ===================================================== -->
+        <section
+            id="scene4"
+            class="scene scene--flashback"
+            data-scene="4"
+            aria-labelledby="slide4-title"
+        >
+            <div class="scene__inner">
+
+                <div class="flashback-scene slide4-journey">
+
+                    <p class="eyebrow">
+                        slide 04 · the journey
+                    </p>
+
+                    <h2
+                        id="slide4-title"
+                        class="flashback-headline"
+                    >
+                        ternyata udah
+                        <em>lumayan panjang.</em>
+                    </h2>
+
+                    <article class="osn-card slide4-summary">
+                        <h3 class="osn-card__title">
+                            dari pelatihan OSN matematika sampai titik ini
+                        </h3>
+
+                        <p class="osn-card__copy">
+                            perjalanan kita ternyata sudah lumayan panjang.
+                            awalnya ketemu di pelatihan OSN matematika—yang dulu
+                            <strong>nggak tau nama</strong>, <strong>nggak pernah nyapa</strong>,
+                            dan boro-boro nyangka bakal sejauh ini.
+                        </p>
+
+                        <p class="osn-card__copy">
+                            pelan-pelan lewat waktu, kelas 11, momen bareng, sampai
+                            berada di titik sekarang dan bisa <strong>sedekat ini</strong>.
+                        </p>
+                    </article>
+
+                    <div class="quote-block slide4-quote">
+                        <p>
+                            dari yang awalnya cuma saling lewat tanpa sapa,
+                            sampai akhirnya bisa sedekat ini.
+                        </p>
+                    </div>
+
+                    <div class="slide-actions">
+                        <button
+                            type="button"
+                            class="btn next-btn"
+                            data-go="5"
+                        >
+                            <span>lanjut ke slide 5</span>
+                            <span aria-hidden="true">→</span>
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 05 — TRANSISI SEBELUM KLIMAKS & PERGANTIAN MUSIK
+             ===================================================== -->
+        <section
+            id="scene5"
+            class="scene scene--transition"
+            data-scene="5"
+            aria-labelledby="slide5-title"
+        >
+            <div class="scene__inner">
+
+                <div class="transition-scene slide5-transition">
+
+                    <p class="eyebrow">
+                        slide 05 · transition
+                    </p>
+
+                    <h2
+                        id="slide5-title"
+                        class="transition__lead"
+                    >
+                        sebelum masuk ke
+                        <em>bagian intinya.</em>
+                    </h2>
+
+                    <div class="transition__divider" aria-hidden="true"></div>
+
+                    <p class="transition__english">
+                        tarik napas sebentar... suasananya pelan-pelan mulai bergeser.
+                    </p>
+
+                    <div class="paper-note note--tilt-right slide5-box">
+                        <span class="meta-label">jeda transisi</span>
+                        <p>
+                            di bagian ini lagunya mulai mengecil pelan.
+                            pas kamu pencet tombol ke slide 6 nanti, musik pertama berhenti
+                            dan musik kedua mulai diputar.
+                        </p>
+                    </div>
+
+                    <div class="slide-actions">
+                        <button
+                            type="button"
+                            class="btn music-trigger"
+                            data-go="6"
+                            data-switch-music="music2"
+                            aria-label="Hentikan musik 1, putar musik 2, dan masuk ke Slide 6"
+                        >
+                            <span>masuk ke slide 6</span>
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =====================================================
+             SLIDE 06 — INTI & STIKER 4-6 DI BERBAGAI SISI
+             ===================================================== -->
+        <section
+            id="scene6"
+            class="scene scene--proposal"
+            data-scene="6"
+            aria-labelledby="slide6-title"
+        >
+            <div class="scene__inner">
+
+                <div class="proposal-scene slide6-climax">
+
+                    <div class="slide6-sticker-field" aria-hidden="true">
+                        <img
+                            src="stiker4.png"
+                            alt=""
+                            class="sticker sticker--4 slide6-sticker slide6-sticker--a"
+                            loading="lazy"
+                        >
+
+                        <img
+                            src="stiker5.png"
+                            alt=""
+                            class="sticker sticker--5 slide6-sticker slide6-sticker--b"
+                            loading="lazy"
+                        >
+
+                        <img
+                            src="stiker6.png"
+                            alt=""
+                            class="sticker sticker--6 slide6-sticker slide6-sticker--c"
+                            loading="lazy"
+                        >
+                    </div>
+
+                    <div class="proposal-mark" aria-hidden="true">
+                        ✦
+                    </div>
+
+                    <p class="eyebrow proposal__eyebrow">
+                        slide 06 · the core
+                    </p>
+
+                    <h2
+                        id="slide6-title"
+                        class="proposal__title"
+                    >
+                        inti dari semuanya
+                        <em>ada di sini.</em>
+                    </h2>
+
+                    <p class="proposal__copy">
+                        setelah semua proses dan waktu yang kita lewati sampai sekarang,
+                        bagian ini jadi tempat paling jujur buat nyampein hal yang
+                        memang sudah waktunya diucapkan.
+                    </p>
+
+                    <div class="proposal-card slide6-core-card">
+                        <p class="proposal-question">
+                            semoga apa yang sudah tumbuh ini
+                            <em>bisa terus kita jaga bareng.</em>
+                        </p>
+
+                        <div class="proposal-actions">
+                            <button
+                                type="button"
+                                class="btn proposal-yes"
+                                data-proposal-answer="yes"
+                            >
+                                <span>iyaa</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                class="btn proposal-secondary"
+                                data-proposal-answer="later"
+                            >
+                                <span>baca pelan-pelan dulu</span>
+                            </button>
+                        </div>
+
+                        <p class="proposal__note">
+                            tanpa buru-buru · selalu di sini
+                        </p>
+                    </div>
+
+                    <div
+                        class="proposal-afterglow epilogue"
+                        data-epilogue
+                        hidden
+                    >
+                        <h3 class="epilogue__title">
+                            pelan-pelan,
+                            <em>tetap jalan.</em>
+                        </h3>
+
+                        <p class="epilogue__copy">
+                            ceritanya nggak berhenti di sini—justru lanjut ke bab berikutnya.
+                        </p>
+
+                        <span class="signature-final">
+                            ~ Tongzi🤾‍♂️
+                        </span>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =====================================================
+             GLOBAL FALLBACK / NOSCRIPT
+             ===================================================== -->
+        <noscript>
+            <div class="noscript-message">
+                <h1>hey, Bolu Ubi 🐣</h1>
+                <p>
+                    Website ini membutuhkan JavaScript agar transisi slide dan musik
+                    bisa berjalan. Silakan aktifkan JavaScript lalu muat ulang halaman.
+                </p>
+                <p>~ Tongzi🤾‍♂️</p>
+            </div>
+        </noscript>
+
+    </main>
+
+    <!-- =========================================================
+         MAIN JAVASCRIPT
+         ========================================================= -->
+    <script
+        src="script.js"
+        defer
+    ></script>
+
+</body>
+</html>

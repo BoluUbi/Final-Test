@@ -1,0 +1,1301 @@
+/* ============================================================
+   BOLU UBI 🐣
+   Birthday / Confession Website
+   STYLE SYSTEM (6-SLIDE ARCHITECTURE)
+   ------------------------------------------------------------
+   HTML = STORY
+   CSS  = FEELING
+   JS   = TIME
+   ============================================================ */
+
+/* ============================================================
+   01. ROOT / DESIGN TOKENS
+   ============================================================ */
+
+:root {
+    /* ---------- Base palette ---------- */
+    --paper: #f8f1e7;
+    --paper-2: #f3e9dc;
+    --paper-3: #eadcc9;
+    --paper-deep: #dfccb5;
+
+    --ink: #302822;
+    --ink-soft: #5f5349;
+    --ink-faint: #8f8174;
+
+    --brown: #795d49;
+    --brown-deep: #594437;
+
+    --rose: #c98578;
+    --rose-soft: #e5b5a9;
+    --rose-pale: #f2d8d0;
+
+    --cream: #fffaf3;
+    --white: #fffdf9;
+
+    --olive: #7f8668;
+    --olive-soft: #c4c9aa;
+
+    --gold: #b99763;
+
+    --plum: #44343c;
+    --plum-soft: #67505b;
+
+    /* ---------- Borders ---------- */
+    --line: rgba(48, 40, 34, 0.13);
+    --line-strong: rgba(48, 40, 34, 0.23);
+
+    /* ---------- Shadows ---------- */
+    --shadow-xs:
+        0 2px 7px rgba(65, 46, 30, 0.06);
+
+    --shadow-sm:
+        0 8px 25px rgba(65, 46, 30, 0.09);
+
+    --shadow-md:
+        0 18px 55px rgba(65, 46, 30, 0.13);
+
+    --shadow-paper:
+        0 15px 40px rgba(77, 54, 36, 0.12),
+        0 2px 8px rgba(77, 54, 36, 0.08);
+
+    /* ---------- Radius ---------- */
+    --radius-xs: 7px;
+    --radius-sm: 12px;
+    --radius-md: 20px;
+    --radius-lg: 30px;
+
+    /* ---------- Layout ---------- */
+    --page-padding: clamp(18px, 4vw, 64px);
+    --content-width: 1080px;
+    --text-width: 720px;
+
+    /* ---------- Motion ---------- */
+    --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-dramatic: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --transition-fast: 180ms var(--ease-smooth);
+    --transition: 420ms var(--ease-soft);
+
+    /* ---------- Typography ---------- */
+    --font-sans:
+        "Inter",
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+
+    --font-display:
+        "Cormorant Garamond",
+        Georgia,
+        serif;
+
+    --font-hand:
+        "Caveat",
+        cursive;
+
+    --font-mono:
+        "SFMono-Regular",
+        Consolas,
+        "Liberation Mono",
+        monospace;
+
+    /* ---------- Safe viewport ---------- */
+    --viewport-height: 100dvh;
+}
+
+
+/* ============================================================
+   02. RESET / FOUNDATION
+   ============================================================ */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    width: 100%;
+    height: 100%;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+
+    scroll-behavior: auto;
+}
+
+body {
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+
+    background:
+        radial-gradient(
+            circle at 15% 12%,
+            rgba(255, 255, 255, 0.6),
+            transparent 28%
+        ),
+        radial-gradient(
+            circle at 86% 82%,
+            rgba(198, 156, 122, 0.10),
+            transparent 30%
+        ),
+        var(--paper);
+
+    color: var(--ink);
+    overflow: hidden;
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+body,
+button,
+input,
+textarea,
+select {
+    font-family: var(--font-sans);
+}
+
+button,
+a {
+    color: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button {
+    border: 0;
+    cursor: pointer;
+}
+
+a {
+    text-decoration: none;
+}
+
+img,
+svg,
+video {
+    display: block;
+    max-width: 100%;
+}
+
+img {
+    height: auto;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+blockquote,
+figure {
+    margin: 0;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+
+/* ============================================================
+   03. APP SHELL & SLIDE SCROLL ARCHITECTURE
+   ============================================================ */
+
+.site,
+#app {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/*
+    Scroll di dalam .scene adalah untuk membaca konten.
+    Perpindahan slide hanya terjadi lewat aksi tombol/kontrol.
+*/
+.scene {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100dvh;
+
+    display: flex;
+    flex-direction: column;
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+
+    transform: translate3d(0, 18px, 0) scale(0.985);
+
+    transition:
+        opacity 650ms var(--ease-soft),
+        transform 820ms var(--ease-dramatic),
+        visibility 0s linear 820ms;
+
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+
+    scrollbar-width: thin;
+    scrollbar-color: rgba(121, 93, 73, 0.25) transparent;
+
+    isolation: isolate;
+}
+
+.scene::-webkit-scrollbar {
+    width: 7px;
+}
+
+.scene::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.scene::-webkit-scrollbar-thumb {
+    background: rgba(121, 93, 73, 0.2);
+    border-radius: 999px;
+}
+
+.scene.is-active,
+.scene.active {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+
+    transform: translate3d(0, 0, 0) scale(1);
+    transition-delay: 0s;
+}
+
+.scene.is-leaving {
+    visibility: visible;
+    opacity: 0;
+    pointer-events: none;
+
+    transform: translate3d(0, -12px, 0) scale(1.008);
+    transition-delay: 0s;
+}
+
+.scene__inner {
+    position: relative;
+
+    width: min(
+        calc(100% - (var(--page-padding) * 2)),
+        var(--content-width)
+    );
+
+    min-height: 100%;
+    margin-inline: auto;
+
+    padding:
+        clamp(36px, 6vh, 84px)
+        0
+        clamp(84px, 11vh, 116px);
+
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+
+    z-index: 5;
+}
+
+.scene__inner--center {
+    justify-content: center;
+}
+
+/* Tekstur kertas lembut */
+.scene::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    opacity: 0.32;
+    background-image:
+        radial-gradient(
+            rgba(71, 53, 39, 0.12) 0.55px,
+            transparent 0.65px
+        );
+    background-size: 7px 7px;
+}
+
+
+/* ============================================================
+   04. TYPOGRAPHY & DECORATIVE ORBS
+   ============================================================ */
+
+.eyebrow,
+.meta-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+}
+
+.eyebrow::before {
+    content: "";
+    width: 20px;
+    height: 1px;
+    background: currentColor;
+}
+
+.hand-label {
+    position: relative;
+    display: inline-block;
+    font-family: var(--font-hand);
+    font-size: clamp(1.1rem, 2vw, 1.45rem);
+    color: var(--brown);
+    transform: rotate(-1.5deg);
+}
+
+.decor-orb {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.decor-orb--one {
+    width: clamp(140px, 22vw, 310px);
+    aspect-ratio: 1;
+    top: 4%;
+    left: -7%;
+    background:
+        radial-gradient(
+            circle at 35% 35%,
+            rgba(229, 181, 169, 0.25),
+            rgba(229, 181, 169, 0.03) 70%,
+            transparent 74%
+        );
+}
+
+.decor-orb--two {
+    width: clamp(160px, 24vw, 360px);
+    aspect-ratio: 1;
+    right: -9%;
+    bottom: 2%;
+    background:
+        radial-gradient(
+            circle at 40% 35%,
+            rgba(127, 134, 104, 0.16),
+            rgba(127, 134, 104, 0.025) 70%,
+            transparent 74%
+        );
+}
+
+
+/* ============================================================
+   05. BUTTONS & SLIDE NAVIGATION
+   ============================================================ */
+
+.btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    min-height: 48px;
+    padding: 12px clamp(18px, 2.5vw, 28px);
+
+    border: 1px solid rgba(48, 40, 34, 0.16);
+    border-radius: 999px;
+
+    background: rgba(255, 250, 243, 0.84);
+    color: var(--ink);
+
+    font-size: 0.88rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+
+    box-shadow: 0 5px 18px rgba(73, 51, 33, 0.07);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    overflow: hidden;
+
+    transition:
+        transform var(--transition),
+        box-shadow var(--transition),
+        background var(--transition),
+        border-color var(--transition),
+        color var(--transition);
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    border-color: rgba(121, 93, 73, 0.32);
+    background: var(--white);
+    box-shadow: 0 12px 28px rgba(73, 51, 33, 0.12);
+}
+
+.btn:active,
+.btn.is-pressed {
+    transform: translateY(0) scale(0.97);
+}
+
+.btn--primary {
+    background: var(--ink);
+    color: var(--cream);
+    border-color: var(--ink);
+    box-shadow: 0 10px 30px rgba(48, 40, 34, 0.18);
+}
+
+.btn--primary:hover {
+    background: var(--brown-deep);
+    color: var(--cream);
+}
+
+.music-trigger {
+    min-height: 54px;
+    padding-inline: 24px;
+    background: linear-gradient(135deg, #fffaf3, #f0e2d1);
+    border-color: rgba(185, 151, 99, 0.45);
+    box-shadow:
+        0 10px 32px rgba(110, 80, 48, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.music-trigger::after {
+    content: "♪";
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(185, 151, 99, 0.16);
+    font-size: 0.76rem;
+}
+
+.slide-actions {
+    margin-top: clamp(24px, 4vh, 38px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* Indikator 6 slide di bagian bawah */
+.scene-nav {
+    position: fixed;
+    left: 50%;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 100;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 8px 12px;
+    border: 1px solid rgba(48, 40, 34, 0.1);
+    border-radius: 999px;
+    background: rgba(255, 250, 243, 0.78);
+    box-shadow: 0 8px 24px rgba(63, 44, 29, 0.09);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.scene-nav button {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(48, 40, 34, 0.22);
+    transition:
+        width 300ms var(--ease-soft),
+        background 300ms var(--ease-soft),
+        transform 300ms var(--ease-soft);
+}
+
+.scene-nav button:hover {
+    transform: scale(1.2);
+}
+
+.scene-nav button.is-active,
+.scene-nav button.active {
+    width: 24px;
+    border-radius: 999px;
+    background: var(--brown);
+}
+
+
+/* ============================================================
+   06. STICKERS & DECORATIVE ELEMENTS
+   ============================================================ */
+
+.sticker {
+    position: relative;
+    z-index: 4;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+    filter: drop-shadow(0 8px 12px rgba(66, 43, 27, 0.12));
+    transform-origin: center;
+}
+
+/* Slide 2: stiker1.png, stiker2.png, stiker3.png tersebar acak di sekitar ucapan */
+.slide2-stage {
+    position: relative;
+    width: min(920px, 100%);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: clamp(16px, 2.8vh, 26px);
+}
+
+.slide2-sticker-field {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-block: 4px;
+}
+
+.slide2-sticker {
+    width: clamp(64px, 9.5vw, 108px);
+}
+
+.slide2-sticker--a {
+    transform: rotate(-10deg) translateY(-4px);
+}
+
+.slide2-sticker--b {
+    transform: rotate(9deg) translateY(8px);
+}
+
+.slide2-sticker--c {
+    transform: rotate(-6deg) translateY(-2px);
+}
+
+.slide2-main {
+    position: relative;
+    z-index: 5;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(14px, 2.4vh, 22px);
+}
+
+/* Slide 6: stiker4.png, stiker5.png, stiker6.png di berbagai sisi secara acak */
+.slide6-climax {
+    position: relative;
+    width: min(860px, 100%);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.slide6-sticker-field {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.slide6-sticker {
+    width: clamp(68px, 10.5vw, 118px);
+}
+
+.slide6-sticker--a {
+    transform: rotate(-9deg);
+}
+
+.slide6-sticker--b {
+    transform: rotate(11deg) translateY(6px);
+}
+
+.slide6-sticker--c {
+    transform: rotate(-7deg) translateY(-4px);
+}
+
+
+/* ============================================================
+   07. SLIDE 01 — SAPAAN AWAL & PEMICU MUSIK
+   ============================================================ */
+
+#scene1 {
+    background:
+        radial-gradient(
+            ellipse at 50% 36%,
+            rgba(255, 255, 255, 0.78),
+            transparent 45%
+        ),
+        linear-gradient(
+            135deg,
+            var(--paper),
+            var(--paper-2)
+        );
+}
+
+.slide1-ornaments {
+    width: min(680px, 100%);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    font-family: var(--font-hand);
+    font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+    color: var(--brown);
+    opacity: 0.85;
+}
+
+.intro-content {
+    width: min(760px, 92vw);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: clamp(16px, 2.8vh, 26px);
+}
+
+.intro-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 8.5vw, 7rem);
+    line-height: 0.9;
+    font-weight: 500;
+    letter-spacing: -0.045em;
+}
+
+.intro-title em {
+    display: block;
+    color: var(--rose);
+    font-style: italic;
+}
+
+.intro-subtitle {
+    max-width: 500px;
+    font-size: clamp(0.92rem, 1.5vw, 1.06rem);
+    line-height: 1.8;
+    color: var(--ink-soft);
+}
+
+.slide1-decor-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+}
+
+.intro-signature {
+    font-family: var(--font-hand);
+    font-size: clamp(1.25rem, 2vw, 1.6rem);
+    color: var(--brown);
+    transform: rotate(-2deg);
+}
+
+
+/* ============================================================
+   08. SLIDE 02 — UCAPAN ULTAH (PERSAMAAN 18) & STIKER 1-3
+   ============================================================ */
+
+#scene2 {
+    background:
+        radial-gradient(
+            ellipse at 50% 20%,
+            rgba(255, 255, 255, 0.82),
+            transparent 52%
+        ),
+        linear-gradient(
+            160deg,
+            #f9f2e9,
+            #f0e3d2
+        );
+}
+
+.age-lead {
+    max-width: 720px;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 5vw, 4.2rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+}
+
+.age-lead .highlight {
+    color: var(--rose);
+    font-style: italic;
+}
+
+.age-small {
+    max-width: 600px;
+    font-size: clamp(0.92rem, 1.4vw, 1.05rem);
+    line-height: 1.8;
+    color: var(--ink-soft);
+}
+
+.math-card {
+    position: relative;
+    width: min(920px, 100%);
+    padding: clamp(18px, 3vw, 32px) clamp(14px, 3vw, 34px);
+    border: 1px solid rgba(48, 40, 34, 0.12);
+    border-radius: var(--radius-md);
+    background: rgba(255, 253, 249, 0.82);
+    box-shadow: var(--shadow-sm);
+
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+
+.math-card::-webkit-scrollbar {
+    height: 5px;
+}
+
+.math-card::-webkit-scrollbar-thumb {
+    background: rgba(121, 93, 73, 0.24);
+    border-radius: 999px;
+}
+
+.math-display {
+    min-width: max-content;
+    font-size: clamp(0.8rem, 1.5vw, 1.12rem);
+    color: var(--ink);
+}
+
+
+/* ============================================================
+   09. SLIDE 03 — HAL-HAL SEPUTAR DIA & PHOTO.JPG
+   ============================================================ */
+
+#scene3 {
+    background:
+        radial-gradient(
+            circle at 50% 45%,
+            rgba(255, 255, 255, 0.72),
+            transparent 48%
+        ),
+        var(--paper);
+}
+
+.slide3-layout {
+    width: min(1020px, 100%);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(260px, 0.85fr) minmax(300px, 1.15fr);
+    align-items: center;
+    gap: clamp(28px, 6vw, 72px);
+}
+
+.photo-stage {
+    position: relative;
+    width: min(100%, 400px);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.photo-frame {
+    position: relative;
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(145deg, #fffdf8, #eadcc9);
+    border: 1px solid rgba(48, 40, 34, 0.14);
+    border-radius: 18px 26px 20px 28px;
+    box-shadow: 0 22px 50px rgba(65, 45, 28, 0.14);
+    transform: rotate(-2.5deg);
+    overflow: hidden;
+}
+
+.photo-frame img {
+    width: 100%;
+    max-height: 440px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: #eee3d5;
+}
+
+.photo-caption {
+    padding: 7px 14px;
+    background: rgba(255, 250, 243, 0.92);
+    border: 1px solid rgba(48, 40, 34, 0.11);
+    border-radius: 999px;
+    font-family: var(--font-hand);
+    font-size: 1.15rem;
+    color: var(--brown);
+    box-shadow: var(--shadow-xs);
+}
+
+.portrait__eyebrow {
+    margin-bottom: 14px;
+}
+
+.portrait__title {
+    font-family: var(--font-display);
+    font-size: clamp(2.6rem, 6vw, 5.2rem);
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+}
+
+.portrait__title em {
+    color: var(--rose);
+    font-style: italic;
+}
+
+.portrait__text {
+    margin-top: 18px;
+    color: var(--ink-soft);
+    font-size: clamp(0.94rem, 1.5vw, 1.06rem);
+    line-height: 1.85;
+}
+
+.slide3-notes {
+    margin-top: 20px;
+    display: grid;
+    gap: 12px;
+}
+
+.paper-note {
+    position: relative;
+    padding: 16px 20px;
+    background: rgba(255, 253, 249, 0.84);
+    border: 1px solid rgba(48, 40, 34, 0.11);
+    box-shadow: var(--shadow-xs);
+    border-radius: 8px 14px 10px 16px;
+}
+
+.paper-note p {
+    margin-top: 6px;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    line-height: 1.7;
+}
+
+.note--tilt-left {
+    transform: rotate(-0.8deg);
+}
+
+.note--tilt-right {
+    transform: rotate(0.9deg);
+}
+
+.favorite-one {
+    display: block;
+    margin-top: 22px;
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+    font-style: italic;
+    color: var(--ink);
+}
+
+
+/* ============================================================
+   10. SLIDE 04 — RINGKASAN PERJALANAN (OSN SAMPAI SEKARANG)
+   ============================================================ */
+
+#scene4 {
+    background: linear-gradient(135deg, #f7f0e7, #eee2d3);
+}
+
+.slide4-journey {
+    width: min(860px, 100%);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.flashback-headline {
+    margin-top: 12px;
+    margin-bottom: clamp(24px, 4vh, 42px);
+    font-family: var(--font-display);
+    font-size: clamp(2.8rem, 7.5vw, 6.2rem);
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    text-align: center;
+    color: var(--ink);
+}
+
+.flashback-headline em {
+    display: block;
+    color: var(--rose);
+    font-style: italic;
+}
+
+.osn-card {
+    position: relative;
+    width: 100%;
+    padding: clamp(22px, 4vw, 38px);
+    background: var(--ink);
+    color: var(--cream);
+    border-radius: 19px 27px 22px 31px;
+    box-shadow: var(--shadow-md);
+}
+
+.osn-card__title {
+    margin-bottom: 16px;
+    font-family: var(--font-display);
+    font-size: clamp(1.55rem, 3.2vw, 2.4rem);
+    line-height: 1.05;
+}
+
+.osn-card__copy {
+    font-size: clamp(0.92rem, 1.5vw, 1.06rem);
+    line-height: 1.85;
+    color: rgba(255, 250, 243, 0.85);
+}
+
+.osn-card__copy + .osn-card__copy {
+    margin-top: 14px;
+}
+
+.osn-card__copy strong {
+    color: var(--rose-soft);
+}
+
+.quote-block {
+    max-width: 680px;
+    margin-top: 26px;
+    padding: 18px 24px;
+    text-align: center;
+}
+
+.quote-block p {
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 2.8vw, 2.1rem);
+    font-style: italic;
+    line-height: 1.25;
+    color: var(--brown-deep);
+}
+
+
+/* ============================================================
+   11. SLIDE 05 — TRANSISI SEBELUM KLIMAKS & PERGANTIAN MUSIK
+   ============================================================ */
+
+#scene5 {
+    background: linear-gradient(145deg, #f3ebe0, #eaded0);
+}
+
+.slide5-transition {
+    width: min(760px, 100%);
+    margin-inline: auto;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 18px;
+}
+
+.transition__lead {
+    max-width: 680px;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 6.5vw, 5.2rem);
+    line-height: 0.94;
+    letter-spacing: -0.04em;
+}
+
+.transition__lead em {
+    color: var(--rose);
+    font-style: italic;
+}
+
+.transition__divider {
+    width: 56px;
+    height: 1px;
+    margin-block: 8px;
+    background: rgba(48, 40, 34, 0.25);
+}
+
+.transition__english {
+    max-width: 560px;
+    color: var(--ink-soft);
+    font-size: clamp(0.95rem, 1.6vw, 1.1rem);
+    line-height: 1.85;
+    font-style: italic;
+}
+
+.slide5-box {
+    max-width: 540px;
+    margin-top: 8px;
+    text-align: left;
+}
+
+
+/* ============================================================
+   12. SLIDE 06 — INTI, STIKER 4-6 & EPILOGUE
+   ============================================================ */
+
+#scene6 {
+    background:
+        radial-gradient(
+            ellipse at 50% 38%,
+            rgba(123, 86, 97, 0.2),
+            transparent 46%
+        ),
+        radial-gradient(
+            ellipse at 10% 90%,
+            rgba(229, 181, 169, 0.14),
+            transparent 35%
+        ),
+        var(--plum);
+    color: var(--cream);
+}
+
+#scene6 .eyebrow {
+    color: rgba(255, 250, 243, 0.6);
+}
+
+.proposal-mark {
+    width: 42px;
+    height: 42px;
+    margin-bottom: 14px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 50%;
+    color: var(--rose-soft);
+    font-size: 0.95rem;
+}
+
+.proposal__title {
+    max-width: 720px;
+    margin-top: 14px;
+    font-family: var(--font-display);
+    font-size: clamp(2.8rem, 7.2vw, 6.2rem);
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    font-weight: 500;
+}
+
+.proposal__title em {
+    display: block;
+    color: var(--rose-soft);
+    font-style: italic;
+}
+
+.proposal__copy {
+    max-width: 620px;
+    margin-top: 20px;
+    color: rgba(255, 250, 243, 0.78);
+    font-size: clamp(0.94rem, 1.5vw, 1.06rem);
+    line-height: 1.85;
+}
+
+.proposal-card {
+    position: relative;
+    width: min(680px, 100%);
+    margin-top: 28px;
+    padding: clamp(24px, 4.5vw, 44px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 19px 29px 24px 32px;
+    background: rgba(255, 250, 243, 0.07);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.22);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.proposal-question {
+    font-family: var(--font-display);
+    font-size: clamp(1.85rem, 4.2vw, 3.2rem);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+}
+
+.proposal-question em {
+    color: var(--rose-soft);
+    font-style: italic;
+}
+
+.proposal-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 26px;
+}
+
+.proposal-actions .btn {
+    min-width: 150px;
+}
+
+.proposal-yes {
+    background: var(--cream);
+    color: var(--plum);
+    border-color: var(--cream);
+}
+
+.proposal-yes:hover {
+    background: var(--white);
+    color: var(--plum);
+}
+
+.proposal-secondary {
+    background: transparent;
+    color: rgba(255, 250, 243, 0.85);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: none;
+}
+
+.proposal-secondary:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--cream);
+}
+
+.proposal__note {
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255, 250, 243, 0.48);
+}
+
+.epilogue {
+    width: min(640px, 100%);
+    margin-top: 32px;
+    padding: clamp(24px, 4vw, 38px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    background: rgba(255, 250, 243, 0.05);
+    text-align: center;
+}
+
+.epilogue__title {
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 5vw, 3.8rem);
+    line-height: 0.95;
+}
+
+.epilogue__title em {
+    color: var(--rose-soft);
+    font-style: italic;
+}
+
+.epilogue__copy {
+    margin-top: 16px;
+    color: rgba(255, 250, 243, 0.76);
+    line-height: 1.85;
+}
+
+.signature-final {
+    display: inline-block;
+    margin-top: 22px;
+    font-family: var(--font-hand);
+    font-size: clamp(1.45rem, 2.8vw, 1.9rem);
+    color: var(--rose-soft);
+    transform: rotate(-2deg);
+}
+
+
+/* ============================================================
+   13. REVEAL & RESPONSIVENESS
+   ============================================================ */
+
+.reveal-item {
+    opacity: 1;
+    transform: none;
+    transition:
+        opacity 550ms var(--ease-soft),
+        transform 650ms var(--ease-dramatic);
+}
+
+@media (max-width: 900px) {
+    .slide3-layout {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .photo-stage {
+        width: min(82vw, 360px);
+    }
+
+    .portrait__copy {
+        text-align: center;
+    }
+
+    .portrait__eyebrow {
+        margin-inline: auto;
+    }
+
+    .slide3-notes {
+        text-align: left;
+    }
+}
+
+@media (max-width: 680px) {
+    :root {
+        --page-padding: 18px;
+    }
+
+    html {
+        font-size: 15px;
+    }
+
+    .scene__inner {
+        width: calc(100% - 36px);
+        padding-top: 32px;
+        padding-bottom: 92px;
+    }
+
+    .slide2-sticker,
+    .slide6-sticker {
+        width: 62px;
+    }
+
+    .proposal-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .proposal-actions .btn {
+        width: min(100%, 280px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+
+    .scene {
+        transform: none !important;
+    }
+}
