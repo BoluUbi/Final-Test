@@ -1,0 +1,908 @@
+/* ==========================================================================
+   1. RESET & VARIABLES (:root)
+   Palet hangat & understated: krem/off-white, blush/terracotta lembut,
+   rose-muted, serta teks cokelat-arang hangat (bukan hitam pekat).
+   ========================================================================== */
+:root {
+  /* Warna permukaan & latar */
+  --bg-cream: #fbf5ee;
+  --bg-warm-paper: #f6ede2;
+  --bg-surface: rgba(255, 250, 244, 0.84);
+  --bg-surface-strong: #fffbf6;
+  --bg-dusk-5: #ece2d9;
+  --bg-dusk-5-deep: #dfd3c8;
+
+  /* Warna teks */
+  --ink-primary: #2d231e;
+  --ink-secondary: #5c4c43;
+  --ink-muted: #837065;
+  --ink-on-accent: #fffcf8;
+
+  /* Warna aksen hangat */
+  --accent-blush: #d98b79;
+  --accent-terracotta: #c46d58;
+  --accent-rose-muted: #b87a7a;
+  --accent-soft-tint: rgba(217, 139, 121, 0.14);
+  --border-subtle: rgba(92, 76, 67, 0.14);
+  --border-accent: rgba(196, 109, 88, 0.28);
+
+  /* Tipografi */
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Newsreader", "Lora", "Georgia", "Times New Roman", serif;
+  --font-script: "Caveat", "Patrick Hand", "Segoe Script", cursive;
+
+  /* Skala ukuran huruf terukur dengan clamp() */
+  --fs-xs: clamp(0.75rem, 0.7rem + 0.2vw, 0.85rem);
+  --fs-sm: clamp(0.875rem, 0.83rem + 0.25vw, 0.975rem);
+  --fs-body: clamp(0.98rem, 0.94rem + 0.25vw, 1.08rem);
+  --fs-lead: clamp(1.06rem, 1rem + 0.35vw, 1.22rem);
+  --fs-h2: clamp(1.45rem, 1.25rem + 1vw, 2.05rem);
+  --fs-h3: clamp(1.08rem, 1rem + 0.4vw, 1.3rem);
+  --fs-hero: clamp(1.85rem, 1.45rem + 2vw, 3.1rem);
+  --fs-eq: clamp(1.1rem, 1rem + 0.65vw, 1.55rem);
+
+  /* Spacing & radius */
+  --space-xs: 0.5rem;
+  --space-sm: 0.875rem;
+  --space-md: 1.25rem;
+  --space-lg: 1.85rem;
+  --space-xl: 2.75rem;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* Safe zone & lebar baca nyaman */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --content-max-w: 640px;
+
+  /* Bayangan lembut */
+  --shadow-soft: 0 10px 28px rgba(45, 35, 30, 0.06);
+  --shadow-card: 0 6px 20px rgba(45, 35, 30, 0.045);
+  --shadow-btn: 0 8px 20px rgba(196, 109, 88, 0.22);
+
+  /* Durasi & easing */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 220ms;
+  --t-med: 420ms;
+  --t-slide: 620ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  background-color: var(--bg-cream);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ==========================================================================
+   2. BASE, TYPOGRAPHY & TEXTURE
+   Gradien radial hangat + tekstur grain ringan berbasis SVG data URI.
+   ========================================================================== */
+.audio-bank {
+  display: none;
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+ul {
+  margin-top: 0;
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+}
+
+/* Tekstur halus hangat agar latar terasa hidup & handmade tanpa beban berat */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 14% 16%, rgba(217, 139, 121, 0.14), transparent 45%),
+    radial-gradient(circle at 86% 82%, rgba(184, 122, 122, 0.12), transparent 48%),
+    linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-warm-paper) 100%);
+  transition: opacity var(--t-slide) var(--ease-smooth), filter var(--t-slide) var(--ease-smooth);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Mode tenang/meredup saat transisi atau dikontrol script.js */
+body.is-muted-mood::before {
+  filter: saturate(0.75) brightness(0.95);
+}
+
+.eyebrow-note {
+  font-family: var(--font-script);
+  font-size: clamp(1.15rem, 1.05rem + 0.55vw, 1.45rem);
+  line-height: 1.25;
+  color: var(--accent-terracotta);
+  letter-spacing: 0.01em;
+  margin-bottom: var(--space-xs);
+}
+
+.slide-title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+  margin-bottom: var(--space-md);
+}
+
+.prose-block p {
+  font-size: var(--fs-body);
+  line-height: 1.72;
+  color: var(--ink-secondary);
+  margin-bottom: var(--space-sm);
+}
+
+.prose-block strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   3. LAYOUT SLIDE & SAFE ZONE
+   - Wadah utama tidak mengunci scroll internal tiap slide.
+   - Tiap .slide bisa di-scroll vertikal bebas tanpa memicu perpindahan slide.
+   ========================================================================== */
+.deck {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100dvh;
+  min-height: 520px;
+  overflow: hidden;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  padding-top: calc(var(--safe-top) + var(--space-lg));
+  padding-bottom: calc(var(--safe-bottom) + var(--space-xl));
+  padding-left: calc(var(--safe-left) + var(--space-md));
+  padding-right: calc(var(--safe-right) + var(--space-md));
+  transition:
+    opacity var(--t-slide) var(--ease-smooth),
+    transform var(--t-slide) var(--ease-smooth),
+    visibility 0s linear var(--t-slide);
+}
+
+.slide.is-active {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 3;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--t-slide) var(--ease-smooth),
+    transform var(--t-slide) var(--ease-smooth),
+    visibility 0s linear 0s;
+}
+
+.slide.is-entering {
+  visibility: visible;
+  opacity: 1;
+  z-index: 4;
+  animation: slideEnter var(--t-slide) var(--ease-smooth) both;
+}
+
+.slide.is-leaving {
+  visibility: visible;
+  pointer-events: none;
+  z-index: 2;
+  animation: slideLeave var(--t-med) var(--ease-smooth) both;
+}
+
+/* Safe zone utama di tengah: menjaga ruang tepi di HP maupun laptop */
+.slide-inner {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: var(--content-max-w);
+  min-height: calc(100% - var(--space-sm));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-md);
+}
+
+.slide-header {
+  text-align: left;
+}
+
+/* ==========================================================================
+   4. KOMPONEN TOMBOL, KARTU, PERSAMAAN & MILESTONE
+   ========================================================================== */
+.nav-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+  padding-bottom: var(--space-xs);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.72rem 1.35rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--t-fast) var(--ease-smooth),
+    background-color var(--t-fast) var(--ease-smooth),
+    border-color var(--t-fast) var(--ease-smooth),
+    box-shadow var(--t-fast) var(--ease-smooth),
+    color var(--t-fast) var(--ease-smooth);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent-terracotta);
+  outline-offset: 3px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-blush), var(--accent-terracotta));
+  color: var(--ink-on-accent);
+  box-shadow: var(--shadow-btn);
+}
+
+.btn-primary:hover {
+  box-shadow: 0 11px 24px rgba(196, 109, 88, 0.28);
+}
+
+.btn-secondary {
+  background-color: var(--bg-surface-strong);
+  color: var(--ink-primary);
+  border-color: var(--border-accent);
+  box-shadow: var(--shadow-card);
+}
+
+.btn-secondary:hover {
+  background-color: var(--accent-soft-tint);
+}
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--ink-secondary);
+  border-color: var(--border-subtle);
+}
+
+.btn-ghost:hover {
+  background-color: rgba(255, 255, 255, 0.55);
+  color: var(--ink-primary);
+}
+
+/* Kartu & blok catatan */
+.content-card,
+.epilogue-box {
+  background: var(--bg-surface);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  box-shadow: var(--shadow-card);
+}
+
+.card-title,
+.epilogue-title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-primary);
+  margin-bottom: var(--space-xs);
+}
+
+/* Wadah persamaan Slide 2: menonjol lembut & aman dari overflow sempit */
+.equation-card {
+  background: var(--bg-surface-strong);
+  border: 1px solid var(--border-accent);
+  border-left: 4px solid var(--accent-terracotta);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  box-shadow: var(--shadow-card);
+}
+
+.equation-label {
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+  margin-bottom: var(--space-xs);
+}
+
+.equation-expr {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-soft-tint);
+  font-family: var(--font-serif);
+  font-size: var(--fs-eq);
+  font-weight: 600;
+  color: var(--ink-primary);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  white-space: nowrap;
+}
+
+.math-fallback strong {
+  color: var(--accent-terracotta);
+}
+
+.equation-caption {
+  font-size: var(--fs-sm);
+  color: var(--ink-secondary);
+  margin-top: var(--space-xs);
+}
+
+/* Daftar sifat di Slide 3 */
+.trait-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+
+.trait-item {
+  position: relative;
+  padding: 0.55rem 0.75rem 0.55rem 1.85rem;
+  border-radius: var(--radius-sm);
+  background-color: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(92, 76, 67, 0.08);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.trait-item::before {
+  content: "•";
+  position: absolute;
+  left: 0.75rem;
+  top: 0.5rem;
+  color: var(--accent-terracotta);
+  font-weight: 700;
+}
+
+.trait-item strong {
+  color: var(--ink-primary);
+  text-transform: lowercase;
+}
+
+/* Penanda perjalanan Slide 4 */
+.milestone-strip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-left: 1.15rem;
+  margin-top: var(--space-xs);
+}
+
+.milestone-strip::before {
+  content: "";
+  position: absolute;
+  left: 0.32rem;
+  top: 0.45rem;
+  bottom: 0.45rem;
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--accent-blush), var(--accent-rose-muted));
+  opacity: 0.55;
+}
+
+.milestone-chip {
+  position: relative;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: var(--fs-sm);
+  color: var(--ink-secondary);
+}
+
+.milestone-chip::before {
+  content: "";
+  position: absolute;
+  left: -1.04rem;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent-terracotta);
+  transform: translateY(-50%);
+}
+
+/* Epilog Slide 6 */
+.epilogue-box {
+  background: linear-gradient(165deg, rgba(255, 251, 246, 0.92), rgba(247, 232, 224, 0.86));
+  border-color: var(--border-accent);
+}
+
+.signature-line {
+  margin-top: var(--space-sm);
+  font-family: var(--font-script);
+  font-size: clamp(1.3rem, 1.2rem + 0.5vw, 1.65rem);
+  color: var(--accent-terracotta);
+}
+
+/* ==========================================================================
+   5. SLOT STIKER & DEKORASI
+   Ditempatkan di lapisan luar teks utama dengan ukuran kecil-sedang,
+   rotasi halus, dan jarak aman agar tidak menutupi keterbacaan teks.
+   ========================================================================== */
+.slide-decorations,
+.sticker-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.ornament {
+  position: absolute;
+  font-size: clamp(0.95rem, 0.85rem + 0.5vw, 1.3rem);
+  color: var(--accent-rose-muted);
+  opacity: 0.55;
+  animation: gentleFloat 6.5s var(--ease-smooth) infinite;
+}
+
+.ornament-whisper {
+  font-family: var(--font-script);
+  font-size: clamp(1.1rem, 1rem + 0.5vw, 1.4rem);
+  color: var(--accent-terracotta);
+  opacity: 0.45;
+  transform: rotate(-7deg);
+}
+
+.sticker-slot {
+  position: absolute;
+  width: clamp(54px, 14vw, 86px);
+  aspect-ratio: 1 / 1;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 251, 246, 0.72);
+  border: 1px solid rgba(92, 76, 67, 0.1);
+  box-shadow: 0 6px 16px rgba(45, 35, 30, 0.08);
+  opacity: 0.86;
+  transition:
+    transform var(--t-med) var(--ease-smooth),
+    left var(--t-med) var(--ease-smooth),
+    top var(--t-med) var(--ease-smooth),
+    right var(--t-med) var(--ease-smooth),
+    bottom var(--t-med) var(--ease-smooth);
+}
+
+.sticker-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: calc(var(--radius-sm) - 2px);
+}
+
+/* Posisi default aman di tepi layar (dapat di-override oleh script.js secara acak) */
+.sticker-slot-1 {
+  top: calc(var(--safe-top) + 1rem);
+  right: calc(var(--safe-right) + 0.85rem);
+  --sticker-rot: 8deg;
+  transform: rotate(var(--sticker-rot));
+  animation: stickerBob 7s var(--ease-smooth) infinite;
+}
+
+.sticker-slot-2 {
+  bottom: calc(var(--safe-bottom) + 4.5rem);
+  left: calc(var(--safe-left) + 0.85rem);
+  --sticker-rot: -9deg;
+  transform: rotate(var(--sticker-rot));
+  animation: stickerBob 8.2s var(--ease-smooth) 0.8s infinite;
+}
+
+.sticker-slot-3 {
+  top: 46%;
+  right: calc(var(--safe-right) + 0.65rem);
+  --sticker-rot: 5deg;
+  transform: rotate(var(--sticker-rot));
+  animation: stickerBob 7.6s var(--ease-smooth) 1.5s infinite;
+}
+
+/* Stiker 4–6 di Slide 6: lebih kecil & di berbagai sudut/sisi */
+.sticker-stage-6 .sticker-slot {
+  width: clamp(46px, 11.5vw, 72px);
+  opacity: 0.78;
+}
+
+.sticker-slot-4 {
+  top: calc(var(--safe-top) + 1.1rem);
+  left: calc(var(--safe-left) + 0.85rem);
+  --sticker-rot: -7deg;
+  transform: rotate(var(--sticker-rot));
+  animation: stickerBob 8.5s var(--ease-smooth) infinite;
+}
+
+.sticker-slot-5 {
+  top: calc(var(--safe-top) + 1.2rem);
+  right: calc(var(--safe-right) + 0.85rem);
+  --sticker-rot: 9deg;
+  transform: rotate(var(--sticker-rot));
+  animation: stickerBob 7.8s var(--ease-smooth) 0.6s infinite;
+}
+
+.sticker-slot-6 {
+  bottom: calc(var(--safe-bottom) + 1.1rem);
+  right: calc(var(--safe-right) + 1rem);
+  --sticker-rot: -5deg;
+  transform: rotate(var(--sticker-rot));
+  animation: stickerBob 9s var(--ease-smooth) 1.2s infinite;
+}
+
+/* ==========================================================================
+   6. GAYA PER SLIDE (#slide-1 SAMPAI #slide-6)
+   ========================================================================== */
+
+/* --- SLIDE 1: Sapaan Awal --- */
+.slide-1-inner {
+  align-items: center;
+  text-align: center;
+  padding-block: var(--space-lg);
+}
+
+.hero-greeting {
+  font-family: var(--font-serif);
+  font-size: var(--fs-hero);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+  margin-bottom: var(--space-xs);
+}
+
+.hero-subtext {
+  max-width: 36ch;
+  font-size: var(--fs-lead);
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.slide-1-actions {
+  justify-content: center;
+  margin-top: var(--space-md);
+}
+
+.slide-1-decorations .ornament-whisper {
+  top: calc(var(--safe-top) + 1.25rem);
+  left: calc(var(--safe-left) + 1.25rem);
+}
+
+.slide-1-decorations .ornament-spark:nth-of-type(2) {
+  top: 24%;
+  right: 14%;
+}
+
+.slide-1-decorations .ornament-spark:nth-of-type(3) {
+  bottom: 20%;
+  left: 15%;
+  animation-delay: 1.4s;
+}
+
+/* --- SLIDE 2: Ucapan Ultah ke-18 & Persamaan --- */
+.slide-2-decorations .ornament:nth-child(1) {
+  top: calc(var(--safe-top) + 1.25rem);
+  left: calc(var(--safe-left) + 1rem);
+}
+
+.slide-2-decorations .ornament:nth-child(2) {
+  bottom: calc(var(--safe-bottom) + 1.25rem);
+  right: calc(var(--safe-right) + 1rem);
+}
+
+/* --- SLIDE 3: Hal-Hal Seputar Dia & photo.jpg --- */
+.photo-frame {
+  margin: 0;
+  padding: 0.55rem;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface-strong);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-soft);
+}
+
+.photo-img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 52dvh;
+  object-fit: cover;
+  object-position: center 22%;
+  border-radius: calc(var(--radius-lg) - 6px);
+}
+
+.photo-caption {
+  padding: 0.65rem 0.35rem 0.2rem;
+  font-family: var(--font-script);
+  font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.25rem);
+  line-height: 1.35;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+.slide-3-decorations .ornament:nth-child(1) {
+  top: calc(var(--safe-top) + 1rem);
+  right: calc(var(--safe-right) + 1rem);
+}
+
+.slide-3-decorations .ornament:nth-child(2) {
+  bottom: calc(var(--safe-bottom) + 1.1rem);
+  left: calc(var(--safe-left) + 1rem);
+}
+
+/* --- SLIDE 4: Ringkasan Perjalanan --- */
+.slide-4-decorations .ornament:nth-child(1) {
+  top: calc(var(--safe-top) + 1.1rem);
+  right: calc(var(--safe-right) + 1.1rem);
+}
+
+.slide-4-decorations .ornament:nth-child(2) {
+  bottom: calc(var(--safe-bottom) + 1.1rem);
+  left: calc(var(--safe-left) + 1.1rem);
+}
+
+/* --- SLIDE 5: Transisi Sebelum Klimaks --- */
+#slide-5.is-active {
+  background: linear-gradient(180deg, var(--bg-dusk-5) 0%, var(--bg-dusk-5-deep) 100%);
+  color: var(--ink-primary);
+}
+
+.slide-5-inner {
+  justify-content: space-between;
+  min-height: calc(100% - var(--space-sm));
+  padding-block: var(--space-md);
+}
+
+.transition-spacer {
+  flex: 1 1 auto;
+  min-height: clamp(1.25rem, 4vh, 3rem);
+}
+
+.transition-copy {
+  max-width: 44ch;
+}
+
+.transition-copy p {
+  font-family: var(--font-serif);
+  font-size: var(--fs-lead);
+  line-height: 1.75;
+}
+
+.slide-5-decorations .ornament-pause {
+  top: calc(var(--safe-top) + 1.35rem);
+  left: 50%;
+  transform: translateX(-50%);
+  letter-spacing: 0.35em;
+  opacity: 0.45;
+}
+
+/* --- SLIDE 6: Inti & Epilog --- */
+.slide-6-inner {
+  gap: var(--space-md);
+}
+
+.climax-core {
+  padding-block: 0.25rem;
+}
+
+.slide-6-decorations .ornament:nth-child(1) {
+  top: calc(var(--safe-top) + 1rem);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.slide-6-decorations .ornament:nth-child(2) {
+  bottom: calc(var(--safe-bottom) + 1rem);
+  left: calc(var(--safe-left) + 1rem);
+}
+
+/* ==========================================================================
+   7. TRANSISI, REVEAL HOOKS & KEYFRAMES
+   ========================================================================== */
+[data-anim].is-visible {
+  animation: softReveal var(--t-med) var(--ease-smooth) both;
+}
+
+@keyframes slideEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes slideLeave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.992);
+  }
+}
+
+@keyframes softReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gentleFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes stickerBob {
+  0%,
+  100% {
+    transform: rotate(var(--sticker-rot, 0deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(calc(var(--sticker-rot, 0deg) + 2deg)) translateY(-5px);
+  }
+}
+
+/* Aksesibilitas: hormati preferensi pengurangan gerak */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   8. MEDIA QUERIES (TABLET & DESKTOP / LAPTOP)
+   Menjaga safe zone dan proporsi saat layar lebih lebar namun lebih pendek.
+   ========================================================================== */
+@media (min-width: 640px) {
+  .slide {
+    padding-top: calc(var(--safe-top) + var(--space-xl));
+    padding-bottom: calc(var(--safe-bottom) + var(--space-xl));
+    padding-left: calc(var(--safe-left) + var(--space-lg));
+    padding-right: calc(var(--safe-right) + var(--space-lg));
+  }
+
+  .trait-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .photo-img {
+    aspect-ratio: 16 / 10;
+    max-height: 46dvh;
+  }
+}
+
+@media (min-width: 1024px) {
+  .slide-inner {
+    max-width: 680px;
+  }
+
+  .sticker-slot {
+    width: clamp(68px, 6.5vw, 96px);
+  }
+
+  .sticker-stage-6 .sticker-slot {
+    width: clamp(54px, 5vw, 76px);
+  }
+
+  /* Pada layar laptop pendek, dorong stiker lebih ke area pinggir luar */
+  .sticker-slot-1 {
+    top: 2rem;
+    right: 2.25rem;
+  }
+
+  .sticker-slot-2 {
+    bottom: 2.25rem;
+    left: 2.25rem;
+  }
+
+  .sticker-slot-3 {
+    top: 50%;
+    right: 2.5rem;
+  }
+}
