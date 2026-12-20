@@ -1,209 +1,151 @@
 /* ============================================================
-   BOLU UBI — STORY ENGINE
-   Tongzi 🤾‍♂️
+   BOLU UBI 🐣
    ------------------------------------------------------------
-   HTML  = what the story says
-   CSS   = what the story feels like
-   JS    = when the story breathes
+   script.js
+   Emotional choreography + interaction engine
 
-   This file controls:
+   PRINCIPLES
+   ------------------------------------------------------------
+   HTML = story
+   CSS  = feeling
+   JS   = timing
+
+   This file intentionally does NOT use:
+   - scroll-based scene navigation
+   - framework
+   - external animation library
+   - autoplay on initial load
+
+   It DOES handle:
    - scene navigation
-   - scene transitions
-   - audio state
-   - typing
-   - interactive reveals
-   - responsive safety
-   - accessibility
-   - scene-specific behavior
-   - navigation recovery/fallbacks
+   - progressive enhancement
+   - keyboard navigation
+   - touch/click interaction
+   - music state machine
+   - music fading
+   - typing rhythm
+   - expandable cards
+   - hydroponics memory
+   - timeline interaction
+   - photo reveal
+   - confession transition
+   - afterglow
+   - reduced-motion support
+   - resize/orientation safety
+   - defensive error handling
    ============================================================ */
 
 (() => {
   "use strict";
 
-  /* ============================================================
-     01. CONFIGURATION
-     ============================================================ */
+  /* ==========================================================
+     01. GLOBAL CONFIGURATION
+     ========================================================== */
 
-  const CONFIG = {
-    sceneSelector: [
-      ".scene",
-      "[data-scene]",
-      '[id^="scene-"]',
-      '[id^="scene"]'
-    ].join(","),
+  const CONFIG = Object.freeze({
+    selectors: {
+      root: "#app",
+      scenes: ".scene",
+      sceneViewport: ".scene__viewport",
 
-    activeClass: "is-active",
-    hiddenClass: "is-hidden",
-    enteringClass: "is-entering",
-    leavingClass: "is-leaving",
+      next: "[data-next]",
+      previous: "[data-prev]",
+      go: "[data-go]",
+      action: "[data-action]",
 
-    transitionDuration: 520,
-    transitionSafetyTimeout: 1100,
+      typing: "[data-typing]",
+      reveal: "[data-reveal]",
+      expandable: "[data-expand]",
+      timelineItem: "[data-timeline]",
+
+      hydroponics: "[data-hydroponics]",
+      musicToggle: "[data-music-toggle]",
+
+      audio1: "#music1",
+      audio2: "#music2",
+
+      progress: "[data-progress]",
+      progressCurrent: "[data-progress-current]",
+      progressTotal: "[data-progress-total]",
+
+      photo: "[data-photo]",
+      photoReveal: "[data-photo-reveal]",
+
+      confetti: "[data-confetti]",
+      replay: "[data-replay]",
+
+      status: "[data-status]"
+    },
+
+    scenes: {
+      opening: "opening",
+      birthday: "birthday",
+      flashback: "flashback",
+      personal: "personal",
+      memories: "memories",
+      photo: "photo",
+      bridge: "bridge",
+      letter: "letter",
+      quiet: "quiet",
+      confession: "confession",
+      afterglow: "afterglow"
+    },
 
     audio: {
-      music1: "music1.mp3",
-      music2: "music2.mp3",
+      music1MaxVolume: 0.46,
+      music2MaxVolume: 0.50,
 
-      music1Volume: 0.34,
-      music2Volume: 0.38,
+      fadeIn: 1600,
+      fadeOut: 1700,
 
-      fadeInDuration: 1600,
-      fadeOutDuration: 1100,
+      silenceBeforeMusic2: 1100,
 
-      silenceBetweenTracks: 260
+      defaultVolume: 0.46,
+
+      crossfadeInterval: 30
     },
 
     typing: {
-      baseDelay: 18,
-      punctuationExtra: 90,
-      commaExtra: 45,
-      paragraphPause: 560,
-      sentencePause: 220,
-      emotionalPause: 780
+      defaultSpeed: 28,
+      minimumDelay: 8,
+      punctuationPause: 95,
+      commaPause: 55,
+      paragraphPause: 240,
+      sentencePause: 80
     },
 
-    selectors: {
-      navigationButton: [
-        "[data-next-scene]",
-        "[data-go-scene]",
-        "[data-scene-target]",
-        "[data-target-scene]",
-        "[data-nav]",
-        ".scene-next",
-        ".next-scene",
-        ".continue-button",
-        ".scene-continue",
-        ".scene-navigation button",
-        ".scene-actions button",
-        ".scene-footer button",
-        ".letter-actions button",
-        ".next-button",
-        ".continue"
-      ].join(","),
-
-      revealButton: [
-        "[data-reveal]",
-        "[data-reveal-target]",
-        ".reveal-trigger",
-        ".trait-trigger",
-        ".memory-trigger",
-        ".detail-trigger"
-      ].join(","),
-
-      transitionOverlay: [
-        ".scene-transition",
-        ".transition-overlay",
-        "#scene-transition",
-        "#transition-overlay"
-      ].join(","),
-
-      letterSource: [
-        "[data-letter-source]",
-        "[data-letter]",
-        ".letter-source"
-      ].join(","),
-
-      letterTarget: [
-        "[data-letter-target]",
-        ".letter-text",
-        ".letter-content",
-        ".typing-text",
-        ".typed-letter"
-      ].join("")
-    },
-
-    navigationText: {
-      next: [
-        "next",
-        "lanjut",
-        "selanjutnya",
-        "terus",
-        "continue",
-        "buka",
-        "lihat",
-        "lihat lagi",
-        "masuk",
-        "ayo",
-        "yuk",
-        "gas",
-        "flashback",
-        "flashback dulu",
-        "buka side quest"
-      ],
-
-      back: [
-        "back",
-        "kembali",
-        "sebelumnya",
-        "balik"
-      ]
+    animation: {
+      sceneEnterDelay: 60,
+      sceneLeaveDelay: 20,
+      revealStagger: 75,
+      confettiDuration: 4300
     }
-  };
+  });
 
 
-  /* ============================================================
-     02. STATE
-     ============================================================ */
+  /* ==========================================================
+     02. SMALL UTILITIES
+     ========================================================== */
 
-  const state = {
-    initialized: false,
+  const $ = (selector, scope = document) => {
+    if (!selector || !scope) return null;
 
-    scenes: [],
-    sceneMap: new Map(),
-
-    currentScene: 1,
-    previousScene: null,
-
-    isTransitioning: false,
-    transitionToken: 0,
-
-    reducedMotion: false,
-
-    letter: {
-      running: false,
-      completed: false,
-      timerIds: [],
-      abortController: null
-    },
-
-    audio: {
-      music1: null,
-      music2: null,
-
-      activeTrack: null,
-
-      fading: false,
-      fadeAnimation: null,
-
-      userHasInteracted: false
-    },
-
-    touch: {
-      startX: 0,
-      startY: 0,
-      moved: false
-    }
-  };
-
-
-  /* ============================================================
-     03. BASIC UTILITIES
-     ============================================================ */
-
-  const $ = (selector, root = document) => {
     try {
-      return root.querySelector(selector);
-    } catch {
+      return scope.querySelector(selector);
+    } catch (error) {
+      console.warn("[Bolu Ubi] Invalid selector:", selector, error);
       return null;
     }
   };
 
 
-  const $$ = (selector, root = document) => {
+  const $$ = (selector, scope = document) => {
+    if (!selector || !scope) return [];
+
     try {
-      return Array.from(root.querySelectorAll(selector));
-    } catch {
+      return Array.from(scope.querySelectorAll(selector));
+    } catch (error) {
+      console.warn("[Bolu Ubi] Invalid selector:", selector, error);
       return [];
     }
   };
@@ -214,2139 +156,1277 @@
   };
 
 
-  const sleep = (ms) => {
-    return new Promise(resolve => {
-      window.setTimeout(resolve, ms);
+  const sleep = (milliseconds) => {
+    return new Promise((resolve) => {
+      window.setTimeout(resolve, milliseconds);
     });
   };
 
 
-  const isElement = (value) => {
-    return value instanceof Element;
+  const prefersReducedMotion = () => {
+    return (
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
   };
 
 
-  const normalizeText = (text) => {
-    return String(text || "")
-      .replace(/\s+/g, " ")
+  const isTouchDevice = () => {
+    return (
+      "ontouchstart" in window ||
+      navigator.maxTouchPoints > 0
+    );
+  };
+
+
+  const safePlay = async (audio) => {
+    if (!audio) return false;
+
+    try {
+      const result = audio.play();
+
+      if (result && typeof result.then === "function") {
+        await result;
+      }
+
+      return true;
+    } catch (error) {
+      console.warn("[Bolu Ubi] Audio playback blocked:", error);
+
+      return false;
+    }
+  };
+
+
+  const safePause = (audio) => {
+    if (!audio) return;
+
+    try {
+      audio.pause();
+    } catch (error) {
+      console.warn("[Bolu Ubi] Unable to pause audio:", error);
+    }
+  };
+
+
+  const resetAudio = (audio) => {
+    if (!audio) return;
+
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+    } catch (error) {
+      console.warn("[Bolu Ubi] Unable to reset audio:", error);
+    }
+  };
+
+
+  const getSceneName = (scene) => {
+    if (!scene) return null;
+
+    return (
+      scene.dataset.scene ||
+      scene.id?.replace(/^scene-/, "") ||
+      null
+    );
+  };
+
+
+  const getSceneByName = (name) => {
+    if (!name) return null;
+
+    const normalized = String(name)
       .trim()
-      .toLowerCase();
+      .replace(/^#/, "")
+      .replace(/^scene-/, "");
+
+    return (
+      document.querySelector(
+        `[data-scene="${CSS.escape(normalized)}"]`
+      ) ||
+      document.getElementById(`scene-${normalized}`) ||
+      null
+    );
   };
 
 
-  const escapeRegExp = (value) => {
-    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const announce = (message) => {
+    const status = $(CONFIG.selectors.status);
+
+    if (!status) return;
+
+    status.textContent = message;
+
+    window.clearTimeout(announce.timeout);
+
+    announce.timeout = window.setTimeout(() => {
+      status.textContent = "";
+    }, 1800);
   };
 
 
-  /* ============================================================
-     04. SCENE DISCOVERY
-     ============================================================ */
+  /* ==========================================================
+     03. APPLICATION STATE
+     ========================================================== */
 
-  function extractSceneNumber(element) {
-    if (!element) return null;
+  const state = {
+    ready: false,
 
-    const dataScene =
-      element.getAttribute("data-scene") ||
-      element.getAttribute("data-scene-number");
+    currentSceneIndex: 0,
+    previousSceneIndex: -1,
 
-    if (dataScene && /^\d+$/.test(dataScene.trim())) {
-      return Number(dataScene.trim());
+    isTransitioning: false,
+
+    music: {
+      started: false,
+      current: "none",
+      transitioning: false,
+      music1Played: false,
+      music2Played: false
+    },
+
+    typing: {
+      active: false,
+      controller: null
+    },
+
+    interaction: {
+      expandedCards: new Set(),
+      openedHydroponics: false,
+      revealedPhoto: false
+    },
+
+    viewport: {
+      width: window.innerWidth,
+      height: window.innerHeight
+    }
+  };
+
+
+  /* ==========================================================
+     04. DOM REFERENCES
+     ========================================================== */
+
+  const root =
+    $(CONFIG.selectors.root) ||
+    document.documentElement;
+
+  const scenes = $$(CONFIG.selectors.scenes);
+
+  const audio1 = $(CONFIG.selectors.audio1);
+  const audio2 = $(CONFIG.selectors.audio2);
+
+  let sceneMap = new Map();
+
+
+  /* ==========================================================
+     05. BUILD SCENE MAP
+     ========================================================== */
+
+  const buildSceneMap = () => {
+    sceneMap = new Map();
+
+    scenes.forEach((scene, index) => {
+      const name = getSceneName(scene);
+
+      if (!name) return;
+
+      scene.dataset.sceneIndex = String(index);
+
+      sceneMap.set(name, {
+        element: scene,
+        index
+      });
+    });
+  };
+
+
+  /* ==========================================================
+     06. PROGRESSIVE ENHANCEMENT
+     ----------------------------------------------------------
+     Critical:
+     CSS should be able to show content before JS.
+     Once JS initializes, the application takes over.
+     ========================================================== */
+
+  const initializeProgressiveEnhancement = () => {
+    document.documentElement.classList.add("js-ready");
+
+    root.classList.add("is-ready");
+
+    scenes.forEach((scene, index) => {
+      scene.classList.toggle(
+        "is-active",
+        index === state.currentSceneIndex
+      );
+
+      scene.setAttribute(
+        "aria-hidden",
+        index === state.currentSceneIndex
+          ? "false"
+          : "true"
+      );
+    });
+  };
+
+
+  /* ==========================================================
+     07. ACCESSIBILITY
+     ========================================================== */
+
+  const updateAccessibility = (activeScene) => {
+    scenes.forEach((scene) => {
+      const isActive = scene === activeScene;
+
+      scene.setAttribute(
+        "aria-hidden",
+        isActive ? "false" : "true"
+      );
+
+      if (isActive) {
+        scene.removeAttribute("inert");
+      } else {
+        scene.setAttribute("inert", "");
+      }
+    });
+  };
+
+
+  const focusScene = (scene) => {
+    if (!scene) return;
+
+    const heading =
+      $("h1, h2, h3, [data-scene-heading]", scene);
+
+    if (heading) {
+      if (!heading.hasAttribute("tabindex")) {
+        heading.setAttribute("tabindex", "-1");
+      }
+
+      window.setTimeout(() => {
+        try {
+          heading.focus({
+            preventScroll: true
+          });
+        } catch {
+          heading.focus();
+        }
+      }, 100);
+    }
+  };
+
+
+  /* ==========================================================
+     08. PROGRESS INDICATOR
+     ========================================================== */
+
+  const updateProgress = () => {
+    const current =
+      $(CONFIG.selectors.progressCurrent);
+
+    const total =
+      $(CONFIG.selectors.progressTotal);
+
+    const progress =
+      $(CONFIG.selectors.progress);
+
+    const totalScenes = scenes.length;
+
+    if (current) {
+      current.textContent =
+        String(state.currentSceneIndex + 1).padStart(2, "0");
     }
 
-    const id = element.id || "";
-
-    const match = id.match(/scene[-_]?(\d+)/i);
-
-    if (match) {
-      return Number(match[1]);
+    if (total) {
+      total.textContent =
+        String(totalScenes).padStart(2, "0");
     }
 
-    const className =
-      typeof element.className === "string"
-        ? element.className
-        : "";
+    if (progress && totalScenes > 1) {
+      const percentage =
+        (state.currentSceneIndex /
+          (totalScenes - 1)) *
+        100;
 
-    const classMatch = className.match(/scene[-_]?(\d+)/i);
+      progress.style.setProperty(
+        "--scene-progress",
+        `${percentage}%`
+      );
 
-    if (classMatch) {
-      return Number(classMatch[1]);
+      progress.setAttribute(
+        "aria-valuenow",
+        String(state.currentSceneIndex + 1)
+      );
+
+      progress.setAttribute(
+        "aria-valuemax",
+        String(totalScenes)
+      );
+    }
+  };
+
+
+  /* ==========================================================
+     09. SCENE ENTER / EXIT ANIMATION
+     ========================================================== */
+
+  const prepareSceneForEntry = (scene) => {
+    if (!scene) return;
+
+    scene.classList.remove(
+      "is-entering",
+      "is-leaving"
+    );
+
+    /*
+      Force browser to acknowledge the state before
+      adding the next class.
+    */
+    void scene.offsetWidth;
+
+    scene.classList.add("is-entering");
+
+    window.setTimeout(() => {
+      scene.classList.remove("is-entering");
+    }, prefersReducedMotion() ? 1 : 700);
+  };
+
+
+  const prepareSceneForExit = (scene) => {
+    if (!scene) return;
+
+    scene.classList.add("is-leaving");
+
+    window.setTimeout(() => {
+      scene.classList.remove("is-leaving");
+    }, prefersReducedMotion() ? 1 : 700);
+  };
+
+
+  /* ==========================================================
+     10. SCENE NAVIGATION
+     ========================================================== */
+
+  const getIndexForTarget = (target) => {
+    if (!target) return -1;
+
+    /*
+      Direct numerical target:
+      data-go="4"
+    */
+    if (/^\d+$/.test(target)) {
+      const numericIndex = Number(target);
+
+      if (
+        numericIndex >= 0 &&
+        numericIndex < scenes.length
+      ) {
+        return numericIndex;
+      }
+    }
+
+    /*
+      Scene name:
+      data-go="photo"
+    */
+    const sceneInfo = sceneMap.get(
+      target.replace(/^#/, "").replace(/^scene-/, "")
+    );
+
+    if (sceneInfo) {
+      return sceneInfo.index;
+    }
+
+    /*
+      Selector / ID fallback
+    */
+    const element =
+      document.querySelector(target) ||
+      document.getElementById(
+        target.replace(/^#/, "")
+      );
+
+    if (element) {
+      const index = scenes.indexOf(element);
+
+      if (index !== -1) {
+        return index;
+      }
+    }
+
+    return -1;
+  };
+
+
+  const resolveNavigationTarget = (control) => {
+    if (!control) return null;
+
+    const explicitTarget =
+      control.dataset.go ||
+      control.getAttribute("href");
+
+    if (explicitTarget) {
+      return getIndexForTarget(explicitTarget);
+    }
+
+    if (control.hasAttribute("data-next")) {
+      return state.currentSceneIndex + 1;
+    }
+
+    if (control.hasAttribute("data-prev")) {
+      return state.currentSceneIndex - 1;
     }
 
     return null;
-  }
+  };
 
 
-  function discoverScenes() {
-    const candidates = $$(CONFIG.sceneSelector);
+  const navigateToIndex = async (
+    targetIndex,
+    options = {}
+  ) => {
+    const {
+      force = false,
+      announceChange = true,
+      focus = true
+    } = options;
 
-    const unique = [];
-    const seen = new Set();
-
-    for (const element of candidates) {
-      if (!isElement(element)) continue;
-
-      const number = extractSceneNumber(element);
-
-      if (!number) continue;
-      if (seen.has(number)) continue;
-
-      seen.add(number);
-
-      unique.push({
-        number,
-        element
-      });
+    if (
+      !Number.isInteger(targetIndex) ||
+      targetIndex < 0 ||
+      targetIndex >= scenes.length
+    ) {
+      return false;
     }
 
-    unique.sort((a, b) => a.number - b.number);
-
-    state.scenes = unique;
-    state.sceneMap.clear();
-
-    for (const scene of unique) {
-      state.sceneMap.set(scene.number, scene.element);
+    if (
+      targetIndex === state.currentSceneIndex &&
+      !force
+    ) {
+      return false;
     }
 
-    return unique;
-  }
+    if (state.isTransitioning && !force) {
+      return false;
+    }
 
+    const previousIndex =
+      state.currentSceneIndex;
 
-  function getScene(number) {
-    return state.sceneMap.get(Number(number)) || null;
-  }
+    const previousScene =
+      scenes[previousIndex];
 
+    const nextScene =
+      scenes[targetIndex];
 
-  function getSceneNumberFromElement(element) {
-    if (!element) return null;
+    if (!nextScene) return false;
 
-    const direct = extractSceneNumber(element);
+    state.isTransitioning = true;
+    state.previousSceneIndex = previousIndex;
 
-    if (direct) return direct;
+    /*
+      Before leaving the current scene:
+      stop any scene-specific typing.
+    */
+    stopTyping();
 
-    const sceneParent = element.closest(CONFIG.sceneSelector);
+    prepareSceneForExit(previousScene);
 
-    if (!sceneParent) return null;
-
-    return extractSceneNumber(sceneParent);
-  }
-
-
-  function getCurrentSceneElement() {
-    return getScene(state.currentScene);
-  }
-
-
-  /* ============================================================
-     05. SCENE VISIBILITY
-     ============================================================ */
-
-  function setSceneVisibility(sceneElement, visible) {
-    if (!sceneElement) return;
-
-    sceneElement.classList.toggle(
-      CONFIG.activeClass,
-      visible
+    /*
+      Allow CSS to begin its exit state.
+    */
+    await sleep(
+      prefersReducedMotion()
+        ? 1
+        : CONFIG.animation.sceneLeaveDelay
     );
 
-    sceneElement.classList.toggle(
-      CONFIG.hiddenClass,
-      !visible
-    );
+    /*
+      Remove active state from old scene.
+    */
+    previousScene?.classList.remove("is-active");
 
-    sceneElement.setAttribute(
+    /*
+      Activate target.
+    */
+    nextScene.classList.add("is-active");
+
+    nextScene.setAttribute(
       "aria-hidden",
-      visible ? "false" : "true"
+      "false"
     );
 
-    if (visible) {
-      sceneElement.removeAttribute("inert");
-    } else {
-      sceneElement.setAttribute("inert", "");
-    }
-  }
+    prepareSceneForEntry(nextScene);
 
+    state.currentSceneIndex =
+      targetIndex;
 
-  function prepareScenes() {
-    for (const scene of state.scenes) {
-      setSceneVisibility(
-        scene.element,
-        scene.number === state.currentScene
-      );
+    /*
+      Update all accessibility states.
+    */
+    updateAccessibility(nextScene);
 
-      scene.element.classList.remove(
-        CONFIG.enteringClass,
-        CONFIG.leavingClass
-      );
-    }
-  }
+    /*
+      Internal scroll reset only.
+      This is NOT scene navigation by scrolling.
+    */
+    const viewport =
+      $(CONFIG.selectors.sceneViewport, nextScene);
 
-
-  function resetSceneScroll(sceneElement) {
-    if (!sceneElement) return;
-
-    const scrollTargets = [
-      sceneElement,
-      $(".scene-content", sceneElement),
-      $(".scene-inner", sceneElement),
-      $(".scene-scroll", sceneElement),
-      $(".letter-scroll", sceneElement)
-    ].filter(Boolean);
-
-    for (const target of scrollTargets) {
+    if (viewport) {
       try {
-        target.scrollTop = 0;
-        target.scrollLeft = 0;
-      } catch {
-        // Safe failure.
+        viewport.scrollTop = 0;
+      } catch {}
+    }
+
+    updateProgress();
+
+    /*
+      Scene-specific behavior.
+    */
+    await handleSceneEnter(nextScene);
+
+    /*
+      Small breathing room after activation.
+    */
+    await sleep(
+      prefersReducedMotion()
+        ? 1
+        : CONFIG.animation.sceneEnterDelay
+    );
+
+    state.isTransitioning = false;
+
+    if (focus) {
+      focusScene(nextScene);
+    }
+
+    if (announceChange) {
+      const sceneName =
+        getSceneName(nextScene);
+
+      if (sceneName) {
+        announce(
+          `Scene ${targetIndex + 1} dari ${scenes.length}`
+        );
       }
     }
-  }
+
+    return true;
+  };
 
 
-  /* ============================================================
-     06. TRANSITION OVERLAY
-     ============================================================ */
-
-  function ensureTransitionOverlay() {
-    let overlay = $(CONFIG.selectors.transitionOverlay);
-
-    if (overlay) {
-      return overlay;
-    }
-
-    overlay = document.createElement("div");
-
-    overlay.className = "scene-transition";
-
-    Object.assign(overlay.style, {
-      position: "fixed",
-      inset: "0",
-      zIndex: "9999",
-      pointerEvents: "none",
-      opacity: "0",
-      background: "var(--transition-bg, #f7f0e6)",
-      transition: "opacity 420ms ease"
-    });
-
-    overlay.setAttribute("aria-hidden", "true");
-
-    document.body.appendChild(overlay);
-
-    return overlay;
-  }
+  const nextScene = () => {
+    return navigateToIndex(
+      state.currentSceneIndex + 1
+    );
+  };
 
 
-  async function transitionCover() {
-    const overlay = ensureTransitionOverlay();
-
-    if (!overlay || state.reducedMotion) {
-      return;
-    }
-
-    overlay.style.transition =
-      `opacity ${CONFIG.transitionDuration}ms ease`;
-
-    overlay.style.opacity = "0";
-
-    await new Promise(resolve => {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          overlay.style.opacity = "1";
-
-          window.setTimeout(
-            resolve,
-            Math.min(CONFIG.transitionDuration, 500)
-          );
-        });
-      });
-    });
-  }
+  const previousScene = () => {
+    return navigateToIndex(
+      state.currentSceneIndex - 1
+    );
+  };
 
 
-  async function transitionReveal() {
-    const overlay = ensureTransitionOverlay();
+  const goToScene = (target) => {
+    const index =
+      typeof target === "number"
+        ? target
+        : getIndexForTarget(target);
 
-    if (!overlay || state.reducedMotion) {
-      return;
-    }
-
-    overlay.style.opacity = "1";
-
-    await new Promise(resolve => {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          overlay.style.opacity = "0";
-
-          window.setTimeout(
-            resolve,
-            Math.min(CONFIG.transitionDuration, 500)
-          );
-        });
-      });
-    });
-  }
+    return navigateToIndex(index);
+  };
 
 
-  /* ============================================================
-     07. AUDIO ENGINE
-     ============================================================ */
+  /* ==========================================================
+     11. BUTTON / LINK NAVIGATION
+     ========================================================== */
 
-  function createAudio(src) {
-    const audio = new Audio();
-
-    audio.src = src;
-    audio.preload = "auto";
-    audio.loop = true;
-    audio.volume = 0;
-
-    /*
-     * Prevents mobile browsers from trying to show
-     * unnecessary media behavior.
-     */
-    audio.setAttribute("playsinline", "");
-
-    return audio;
-  }
-
-
-  function initializeAudio() {
-    if (!state.audio.music1) {
-      state.audio.music1 =
-        createAudio(CONFIG.audio.music1);
-    }
-
-    if (!state.audio.music2) {
-      state.audio.music2 =
-        createAudio(CONFIG.audio.music2);
-    }
-
-    /*
-     * Preload without playing.
-     *
-     * Important:
-     * We intentionally DO NOT autoplay here.
-     */
-    try {
-      state.audio.music1.load();
-      state.audio.music2.load();
-    } catch {
-      // Browser may reject preload. Playback can still attempt later.
-    }
-  }
-
-
-  function cancelAudioFade() {
-    if (state.audio.fadeAnimation) {
-      cancelAnimationFrame(
-        state.audio.fadeAnimation
+  const handleNavigationControl = (event) => {
+    const control =
+      event.target.closest(
+        `${CONFIG.selectors.next}, ${CONFIG.selectors.previous}, ${CONFIG.selectors.go}`
       );
 
-      state.audio.fadeAnimation = null;
+    if (!control) return;
+
+    /*
+      Do not hijack:
+      - modifier clicks
+      - external links
+      - normal anchor behavior
+    */
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
     }
 
-    state.audio.fading = false;
-  }
+    const target =
+      resolveNavigationTarget(control);
 
-
-  function getTrackVolume(track) {
-    if (track === state.audio.music1) {
-      return CONFIG.audio.music1Volume;
+    if (target === null || target === -1) {
+      return;
     }
 
-    if (track === state.audio.music2) {
-      return CONFIG.audio.music2Volume;
+    event.preventDefault();
+
+    void navigateToIndex(target);
+  };
+
+
+  /* ==========================================================
+     12. SCENE-SPECIFIC ENTER HANDLER
+     ========================================================== */
+
+  const handleSceneEnter = async (scene) => {
+    if (!scene) return;
+
+    const sceneName =
+      getSceneName(scene);
+
+    /*
+      ------------------------------------------
+      BIRTHDAY
+      ------------------------------------------
+      music1 is already started by the opening
+      button. We do NOT restart it here.
+    */
+    if (
+      sceneName === CONFIG.scenes.birthday
+    ) {
+      if (!state.music.started) {
+        /*
+          Defensive fallback:
+          if somebody jumps directly into scene 2,
+          we still try to start music1.
+        */
+        await startMusic1();
+      }
+
+      runSceneReveals(scene);
     }
 
-    return 0.35;
-  }
+
+    /*
+      ------------------------------------------
+      FLASHBACK
+      ------------------------------------------
+    */
+    if (
+      sceneName === CONFIG.scenes.flashback
+    ) {
+      runSceneReveals(scene);
+
+      setupTimeline(scene);
+    }
 
 
-  function fadeAudio(
+    /*
+      ------------------------------------------
+      PERSONAL
+      ------------------------------------------
+    */
+    if (
+      sceneName === CONFIG.scenes.personal
+    ) {
+      runSceneReveals(scene);
+    }
+
+
+    /*
+      ------------------------------------------
+      MEMORIES
+      ------------------------------------------
+    */
+    if (
+      sceneName === CONFIG.scenes.memories
+    ) {
+      runSceneReveals(scene);
+
+      setupHydroponics(scene);
+    }
+
+
+    /*
+      ------------------------------------------
+      PHOTO
+      ------------------------------------------
+    */
+    if (
+      sceneName === CONFIG.scenes.photo
+    ) {
+      runSceneReveals(scene);
+
+      /*
+        If HTML already marks photo as revealed,
+        respect it.
+      */
+      if (
+        scene.dataset.photoAutoReveal === "true"
+      ) {
+        revealPhoto(scene);
+      }
+    }
+
+
+    /*
+      ------------------------------------------
+      BRIDGE
+      ------------------------------------------
+    */
+    if (
+      sceneName === CONFIG.scenes.bridge
+    ) {
+      runSceneReveals(scene);
+    }
+
+
+    /*
+      ------------------------------------------
+      LETTER
+      ------------------------------------------
+      Typing is intentionally started only when
+      the scene enters.
+    */
+    if (
+      sceneName === CONFIG.scenes.letter
+    ) {
+      runSceneReveals(scene);
+
+      await runTypingInScene(scene);
+    }
+
+
+    /*
+      ------------------------------------------
+      QUIET
+      ------------------------------------------
+    */
+    if (
+      sceneName === CONFIG.scenes.quiet
+    ) {
+      runSceneReveals(scene);
+    }
+
+
+    /*
+      ------------------------------------------
+      CONFESSION
+      ------------------------------------------
+      This is the exact threshold:
+      music1 -> silence -> music2.
+    */
+    if (
+      sceneName === CONFIG.scenes.confession
+    ) {
+      await enterConfession(scene);
+    }
+
+
+    /*
+      ------------------------------------------
+      AFTERGLOW
+      ------------------------------------------
+    */
+    if (
+      sceneName === CONFIG.scenes.afterglow
+    ) {
+      runSceneReveals(scene);
+
+      triggerConfetti(scene);
+    }
+  };
+
+
+  /* ==========================================================
+     13. GENERIC REVEALS
+     ========================================================== */
+
+  const runSceneReveals = (scene) => {
+    if (!scene) return;
+
+    const revealItems =
+      $$(
+        CONFIG.selectors.reveal,
+        scene
+      );
+
+    revealItems.forEach((element, index) => {
+      element.classList.remove("is-revealed");
+
+      const delay =
+        prefersReducedMotion()
+          ? 0
+          : index *
+            CONFIG.animation.revealStagger;
+
+      window.setTimeout(() => {
+        element.classList.add("is-revealed");
+      }, delay);
+    });
+  };
+
+
+  /* ==========================================================
+     14. OPENING BUTTON
+     ========================================================== */
+
+  const handleOpeningAction = async (control) => {
+    if (!control) return;
+
+    const action =
+      control.dataset.action;
+
+    if (
+      action !== "open" &&
+      action !== "enter" &&
+      action !== "start"
+    ) {
+      return;
+    }
+
+    /*
+      This click is the user's gesture.
+      Therefore it is the correct moment to
+      request audio playback.
+    */
+
+    control.disabled = true;
+    control.setAttribute(
+      "aria-busy",
+      "true"
+    );
+
+    await startMusic1();
+
+    /*
+      Find the intended next scene.
+    */
+    let target =
+      resolveNavigationTarget(control);
+
+    /*
+      If no data-next/data-go exists,
+      default to scene after opening.
+    */
+    if (
+      target === null ||
+      target === -1
+    ) {
+      target = state.currentSceneIndex + 1;
+    }
+
+    await navigateToIndex(target);
+
+    control.disabled = false;
+    control.removeAttribute(
+      "aria-busy"
+    );
+  };
+
+
+  /* ==========================================================
+     15. MUSIC SYSTEM
+     ========================================================== */
+
+  const prepareAudio = () => {
+    if (audio1) {
+      audio1.preload = "auto";
+      audio1.loop = true;
+      audio1.volume = 0;
+    }
+
+    if (audio2) {
+      audio2.preload = "auto";
+      audio2.loop = true;
+      audio2.volume = 0;
+    }
+  };
+
+
+  const fadeAudio = (
     audio,
     from,
     to,
-    duration,
-    stopAtEnd = false
-  ) {
-    return new Promise(resolve => {
-      if (!audio) {
-        resolve();
-        return;
-      }
+    duration
+  ) => {
+    if (!audio) {
+      return Promise.resolve();
+    }
 
-      cancelAudioFade();
+    if (prefersReducedMotion()) {
+      audio.volume = clamp(to, 0, 1);
 
-      if (state.reducedMotion) {
-        audio.volume = clamp(to, 0, 1);
+      return Promise.resolve();
+    }
 
-        if (stopAtEnd && to <= 0.001) {
-          try {
-            audio.pause();
-            audio.currentTime = 0;
-          } catch {
-            // Ignore.
-          }
-        }
+    const start =
+      performance.now();
 
-        resolve();
-        return;
-      }
-
-      const start = performance.now();
-
-      audio.volume = clamp(from, 0, 1);
-
-      state.audio.fading = true;
-
+    return new Promise((resolve) => {
       const tick = (now) => {
-        const elapsed = now - start;
+        const elapsed =
+          now - start;
 
-        const progress = clamp(
-          elapsed / Math.max(duration, 1),
-          0,
-          1
-        );
-
-        /*
-         * Smoothstep.
-         * Softer than a linear audio fade.
-         */
-        const eased =
-          progress * progress *
-          (3 - 2 * progress);
-
-        audio.volume =
+        const progress =
           clamp(
-            from + (to - from) * eased,
+            elapsed / duration,
             0,
             1
           );
 
-        if (progress >= 1) {
-          state.audio.fadeAnimation = null;
-          state.audio.fading = false;
+        /*
+          Smoothstep easing.
+        */
+        const eased =
+          progress *
+          progress *
+          (3 - 2 * progress);
 
-          if (
-            stopAtEnd &&
-            to <= 0.001
-          ) {
-            try {
-              audio.pause();
-              audio.currentTime = 0;
-            } catch {
-              // Ignore.
-            }
-          }
+        const value =
+          from +
+          (to - from) *
+          eased;
 
+        try {
+          audio.volume =
+            clamp(value, 0, 1);
+        } catch {}
+
+        if (progress < 1) {
+          window.requestAnimationFrame(tick);
+        } else {
           resolve();
-          return;
         }
-
-        state.audio.fadeAnimation =
-          requestAnimationFrame(tick);
       };
 
-      state.audio.fadeAnimation =
-        requestAnimationFrame(tick);
+      window.requestAnimationFrame(tick);
     });
-  }
+  };
 
 
-  async function startTrack(
-    trackName,
-    fadeIn = true
-  ) {
-    const audio =
-      state.audio[trackName];
-
-    if (!audio) return false;
-
-    const targetVolume =
-      getTrackVolume(audio);
-
-    cancelAudioFade();
-
-    try {
-      audio.volume = fadeIn ? 0 : targetVolume;
-
-      /*
-       * play() is intentionally called from navigation
-       * initiated by user interaction whenever possible.
-       */
-      const playPromise = audio.play();
-
-      if (
-        playPromise &&
-        typeof playPromise.then === "function"
-      ) {
-        await playPromise;
-      }
-
-      state.audio.activeTrack = trackName;
-
-      if (fadeIn) {
-        await fadeAudio(
-          audio,
-          0,
-          targetVolume,
-          CONFIG.audio.fadeInDuration
-        );
-      }
-
-      return true;
-    } catch (error) {
-      /*
-       * Autoplay restrictions should never crash the
-       * navigation system.
-       */
+  const startMusic1 = async () => {
+    if (!audio1) {
       console.warn(
-        `[Bolu Ubi] Could not play ${trackName}:`,
-        error
+        "[Bolu Ubi] #music1 tidak ditemukan."
       );
 
       return false;
     }
-  }
+
+    /*
+      If already active, do nothing.
+    */
+    if (
+      state.music.current === "music1" &&
+      !audio1.paused
+    ) {
+      state.music.started = true;
+
+      return true;
+    }
+
+    /*
+      Make absolutely sure music2 is not playing.
+    */
+    if (audio2) {
+      safePause(audio2);
+      audio2.volume = 0;
+    }
+
+    audio1.volume = 0;
+
+    const played =
+      await safePlay(audio1);
+
+    if (!played) {
+      return false;
+    }
+
+    state.music.started = true;
+    state.music.current = "music1";
+    state.music.music1Played = true;
+
+    await fadeAudio(
+      audio1,
+      0,
+      CONFIG.audio.music1MaxVolume,
+      CONFIG.audio.fadeIn
+    );
+
+    updateMusicUI();
+
+    return true;
+  };
 
 
-  async function stopTrack(
-    trackName,
-    fadeOut = true
-  ) {
-    const audio =
-      state.audio[trackName];
+  const stopMusic1 = async () => {
+    if (!audio1) return;
 
-    if (!audio) return;
+    const startingVolume =
+      Number.isFinite(audio1.volume)
+        ? audio1.volume
+        : CONFIG.audio.music1MaxVolume;
 
-    cancelAudioFade();
+    await fadeAudio(
+      audio1,
+      startingVolume,
+      0,
+      CONFIG.audio.fadeOut
+    );
+
+    safePause(audio1);
 
     try {
-      if (fadeOut && audio.paused === false) {
+      audio1.currentTime = 0;
+    } catch {}
+
+    state.music.current = "silence";
+
+    updateMusicUI();
+  };
+
+
+  const startMusic2 = async () => {
+    if (!audio2) {
+      console.warn(
+        "[Bolu Ubi] #music2 tidak ditemukan."
+      );
+
+      return false;
+    }
+
+    /*
+      Music1 must be completely stopped first.
+    */
+    if (
+      audio1 &&
+      !audio1.paused
+    ) {
+      await stopMusic1();
+    }
+
+    /*
+      Small silence is intentional.
+    */
+    await sleep(
+      prefersReducedMotion()
+        ? 1
+        : CONFIG.audio.silenceBeforeMusic2
+    );
+
+    audio2.volume = 0;
+
+    const played =
+      await safePlay(audio2);
+
+    if (!played) {
+      return false;
+    }
+
+    state.music.current = "music2";
+    state.music.music2Played = true;
+
+    await fadeAudio(
+      audio2,
+      0,
+      CONFIG.audio.music2MaxVolume,
+      CONFIG.audio.fadeIn
+    );
+
+    updateMusicUI();
+
+    return true;
+  };
+
+
+  const toggleMusic = async () => {
+    /*
+      This is optional UI functionality.
+      It never controls scene navigation.
+    */
+
+    if (
+      state.music.current === "music1" &&
+      audio1
+    ) {
+      if (audio1.paused) {
+        await safePlay(audio1);
         await fadeAudio(
-          audio,
-          audio.volume,
+          audio1,
           0,
-          CONFIG.audio.fadeOutDuration,
-          true
+          CONFIG.audio.music1MaxVolume,
+          700
         );
       } else {
-        audio.pause();
-        audio.currentTime = 0;
-        audio.volume = 0;
-      }
-    } catch {
-      try {
-        audio.pause();
-        audio.currentTime = 0;
-        audio.volume = 0;
-      } catch {
-        // Ignore.
-      }
-    }
+        const volume = audio1.volume;
 
-    if (
-      state.audio.activeTrack === trackName
-    ) {
-      state.audio.activeTrack = null;
-    }
-  }
-
-
-  async function transitionMusic1ToMusic2() {
-    /*
-     * This is intentionally sequential:
-     *
-     * MUSIC 1
-     *    ↓
-     * fade out
-     *    ↓
-     * STOP
-     *    ↓
-     * SILENCE
-     *    ↓
-     * MUSIC 2
-     *    ↓
-     * fade in
-     */
-
-    await stopTrack("music1", true);
-
-    await sleep(
-      CONFIG.audio.silenceBetweenTracks
-    );
-
-    await startTrack("music2", true);
-  }
-
-
-  async function handleAudioForSceneChange(
-    from,
-    to
-  ) {
-    /*
-     * Scene 1 → 2:
-     * Start music1.
-     */
-    if (
-      from === 1 &&
-      to === 2
-    ) {
-      state.audio.userHasInteracted = true;
-
-      await startTrack(
-        "music1",
-        true
-      );
-
-      return;
-    }
-
-    /*
-     * Scene 9 → 10:
-     * music1 must be completely stopped before music2.
-     */
-    if (
-      from === 9 &&
-      to === 10
-    ) {
-      await transitionMusic1ToMusic2();
-
-      return;
-    }
-
-    /*
-     * Safety:
-     * If somehow music1 survives beyond Scene 9,
-     * kill it when entering Scene 10.
-     */
-    if (
-      to === 10 &&
-      state.audio.music1 &&
-      !state.audio.music1.paused
-    ) {
-      await stopTrack("music1", true);
-
-      if (
-        !state.audio.music2 ||
-        state.audio.music2.paused
-      ) {
-        await sleep(
-          CONFIG.audio.silenceBetweenTracks
+        await fadeAudio(
+          audio1,
+          volume,
+          0,
+          500
         );
 
-        await startTrack(
-          "music2",
-          true
+        safePause(audio1);
+      }
+    }
+
+    else if (
+      state.music.current === "music2" &&
+      audio2
+    ) {
+      if (audio2.paused) {
+        await safePlay(audio2);
+
+        await fadeAudio(
+          audio2,
+          0,
+          CONFIG.audio.music2MaxVolume,
+          700
         );
-      }
-    }
-  }
-
-
-  /* ============================================================
-     08. NAVIGATION TARGET NORMALIZATION
-     ============================================================ */
-
-  function normalizeSceneTarget(rawTarget) {
-    if (
-      rawTarget === null ||
-      rawTarget === undefined
-    ) {
-      return null;
-    }
-
-    const raw = String(rawTarget)
-      .trim()
-      .toLowerCase();
-
-    if (!raw) return null;
-
-    /*
-     * Direct number:
-     * "8"
-     */
-    if (/^\d+$/.test(raw)) {
-      return Number(raw);
-    }
-
-    /*
-     * scene-8
-     * scene_8
-     * scene8
-     */
-    const sceneMatch =
-      raw.match(/scene[-_]?(\d+)/i);
-
-    if (sceneMatch) {
-      return Number(sceneMatch[1]);
-    }
-
-    /*
-     * "#scene-8"
-     */
-    const hashMatch =
-      raw.match(/#scene[-_]?(\d+)/i);
-
-    if (hashMatch) {
-      return Number(hashMatch[1]);
-    }
-
-    /*
-     * data target may be written:
-     * "next:8"
-     */
-    const colonMatch =
-      raw.match(/(?:next|go|goto|target)[:\-_ ]?(\d+)/i);
-
-    if (colonMatch) {
-      return Number(colonMatch[1]);
-    }
-
-    return null;
-  }
-
-
-  /* ============================================================
-     09. EXPLICIT TARGET RESOLUTION
-     ============================================================ */
-
-  function resolveExplicitTarget(button) {
-    if (!button) return null;
-
-    const attributes = [
-      "data-next-scene",
-      "data-go-scene",
-      "data-scene-target",
-      "data-target-scene",
-      "data-target",
-      "data-nav"
-    ];
-
-    for (const attr of attributes) {
-      const value =
-        button.getAttribute(attr);
-
-      const target =
-        normalizeSceneTarget(value);
-
-      if (target) {
-        return target;
-      }
-    }
-
-    /*
-     * href="#scene-9"
-     */
-    const href =
-      button.getAttribute("href");
-
-    if (href) {
-      const target =
-        normalizeSceneTarget(href);
-
-      if (target) {
-        return target;
-      }
-    }
-
-    /*
-     * id itself may contain the target.
-     */
-    const idTarget =
-      normalizeSceneTarget(
-        button.id
-      );
-
-    if (idTarget) {
-      return idTarget;
-    }
-
-    /*
-     * aria-label may explicitly reveal navigation.
-     */
-    const aria =
-      button.getAttribute("aria-label");
-
-    const ariaTarget =
-      normalizeSceneTarget(aria);
-
-    if (ariaTarget) {
-      return ariaTarget;
-    }
-
-    return null;
-  }
-
-
-  /* ============================================================
-     10. SEMANTIC TARGET RESOLUTION
-     ============================================================ */
-
-  function inferDirectionFromText(text) {
-    const normalized =
-      normalizeText(text);
-
-    if (!normalized) return null;
-
-    for (
-      const word of CONFIG.navigationText.back
-    ) {
-      if (
-        normalized === word ||
-        normalized.includes(word)
-      ) {
-        return "back";
-      }
-    }
-
-    for (
-      const word of CONFIG.navigationText.next
-    ) {
-      if (
-        normalized === word ||
-        normalized.includes(word)
-      ) {
-        return "next";
-      }
-    }
-
-    return null;
-  }
-
-
-  function inferTargetFromClasses(button) {
-    if (!button) return null;
-
-    const className =
-      typeof button.className === "string"
-        ? button.className.toLowerCase()
-        : "";
-
-    /*
-     * Explicit "next" class.
-     */
-    if (
-      /\b(next|continue|lanjut|forward)\b/.test(
-        className
-      )
-    ) {
-      return "next";
-    }
-
-    /*
-     * Explicit "back" class.
-     */
-    if (
-      /\b(back|previous|prev|kembali)\b/.test(
-        className
-      )
-    ) {
-      return "back";
-    }
-
-    return null;
-  }
-
-
-  function inferTargetDirection(button) {
-    if (!button) return null;
-
-    const semanticFromClass =
-      inferTargetFromClasses(button);
-
-    if (semanticFromClass) {
-      return semanticFromClass;
-    }
-
-    const text =
-      button.textContent || "";
-
-    return inferDirectionFromText(text);
-  }
-
-
-  /* ============================================================
-     11. CONTEXTUAL NAVIGATION DETECTION
-     ============================================================ */
-
-  function isInsideNavigationContainer(button) {
-    if (!button) return false;
-
-    const navigationContainer =
-      button.closest(
-        [
-          ".scene-actions",
-          ".scene-action",
-          ".scene-navigation",
-          ".scene-nav",
-          ".scene-footer",
-          ".navigation",
-          ".nav-actions",
-          ".letter-actions",
-          ".letter-navigation",
-          ".next-wrap",
-          ".continue-wrap",
-          ".continue-area",
-          ".story-actions",
-          ".story-navigation",
-          ".scene-controls",
-          ".footer-actions"
-        ].join(",")
-      );
-
-    return Boolean(
-      navigationContainer
-    );
-  }
-
-
-  function isInteractiveRevealButton(button) {
-    if (!button) return false;
-
-    if (
-      button.matches(
-        CONFIG.selectors.revealButton
-      )
-    ) {
-      return true;
-    }
-
-    /*
-     * These controls belong to internal interactions,
-     * not scene navigation.
-     */
-    const revealParent =
-      button.closest(
-        [
-          ".trait-card",
-          ".trait-item",
-          ".memory-card",
-          ".memory-item",
-          ".detail-card",
-          ".hydroponics",
-          ".hydro-card",
-          ".fact-card",
-          "[data-reveal-container]"
-        ].join(",")
-      );
-
-    return Boolean(revealParent);
-  }
-
-
-  function isNavigationCandidate(
-    button,
-    sceneNumber
-  ) {
-    if (!button) return false;
-
-    if (
-      button.disabled ||
-      button.getAttribute("aria-disabled") === "true"
-    ) {
-      return false;
-    }
-
-    /*
-     * We only treat buttons/links/role-buttons as
-     * navigation candidates.
-     */
-    const tag =
-      button.tagName.toLowerCase();
-
-    const validElement =
-      tag === "button" ||
-      tag === "a" ||
-      button.getAttribute("role") === "button";
-
-    if (!validElement) {
-      return false;
-    }
-
-    /*
-     * Never hijack reveal interactions.
-     */
-    if (
-      isInteractiveRevealButton(button)
-    ) {
-      return false;
-    }
-
-    /*
-     * Explicit navigation attributes always win.
-     */
-    if (
-      resolveExplicitTarget(button)
-    ) {
-      return true;
-    }
-
-    /*
-     * Navigation class / container.
-     */
-    if (
-      inferTargetFromClasses(button)
-    ) {
-      return true;
-    }
-
-    if (
-      isInsideNavigationContainer(button)
-    ) {
-      return true;
-    }
-
-    /*
-     * Scene 8 is special.
-     *
-     * This is the exact architecture fix for the
-     * previous bug.
-     *
-     * If Scene 8 contains a normal button intended
-     * to continue, we should NOT require its text to
-     * literally contain "next".
-     */
-    if (sceneNumber === 8) {
-      const currentScene =
-        getScene(8);
-
-      if (!currentScene) {
-        return false;
-      }
-
-      const allButtons =
-        $$(
-          "button, a, [role='button']",
-          currentScene
-        ).filter(
-          candidate =>
-            !candidate.disabled &&
-            !isInteractiveRevealButton(candidate)
+      } else {
+        const volume = audio2.volume;
+
+        await fadeAudio(
+          audio2,
+          volume,
+          0,
+          500
         );
 
-      /*
-       * If this is the only usable control in Scene 8,
-       * it is almost certainly the continuation button.
-       */
-      if (
-        allButtons.length === 1 &&
-        allButtons[0] === button
-      ) {
-        return true;
-      }
-
-      /*
-       * If it is visually placed toward the lower
-       * action area, allow contextual navigation.
-       */
-      const rect =
-        button.getBoundingClientRect();
-
-      const sceneRect =
-        currentScene.getBoundingClientRect();
-
-      const relativeTop =
-        rect.top - sceneRect.top;
-
-      const relativeHeight =
-        sceneRect.height || window.innerHeight;
-
-      if (
-        relativeTop >
-        relativeHeight * 0.55
-      ) {
-        return true;
+        safePause(audio2);
       }
     }
 
-    /*
-     * Scene 9 has the same safety principle.
-     */
-    if (sceneNumber === 9) {
-      const currentScene =
-        getScene(9);
+    updateMusicUI();
+  };
 
-      if (!currentScene) {
-        return false;
-      }
 
-      const allButtons =
-        $$(
-          "button, a, [role='button']",
-          currentScene
-        ).filter(
-          candidate =>
-            !candidate.disabled &&
-            !isInteractiveRevealButton(candidate)
+  const updateMusicUI = () => {
+    const controls =
+      $$(CONFIG.selectors.musicToggle);
+
+    controls.forEach((control) => {
+      const active =
+        state.music.current !== "none" &&
+        (
+          (state.music.current === "music1" &&
+            audio1 &&
+            !audio1.paused) ||
+          (state.music.current === "music2" &&
+            audio2 &&
+            !audio2.paused)
         );
 
-      if (
-        allButtons.length === 1 &&
-        allButtons[0] === button
-      ) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-
-  /* ============================================================
-     12. CONTEXTUAL FALLBACK TARGET
-     ============================================================ */
-
-  function getContextualFallbackTarget(
-    button,
-    currentScene
-  ) {
-    if (!button || !currentScene) {
-      return null;
-    }
-
-    /*
-     * IMPORTANT:
-     * Scene 8 → 9 is deliberately hard-defined.
-     *
-     * This is not a guess based on button wording.
-     * It is part of the story architecture.
-     */
-    if (
-      currentScene === 8 &&
-      isNavigationCandidate(
-        button,
-        currentScene
-      )
-    ) {
-      return 9;
-    }
-
-    /*
-     * Scene 9 → 10.
-     */
-    if (
-      currentScene === 9 &&
-      isNavigationCandidate(
-        button,
-        currentScene
-      )
-    ) {
-      return 10;
-    }
-
-    /*
-     * Scene 1 → 2.
-     */
-    if (
-      currentScene === 1 &&
-      isNavigationCandidate(
-        button,
-        currentScene
-      )
-    ) {
-      return 2;
-    }
-
-    /*
-     * Generic fallback for remaining story scenes.
-     *
-     * Only applies to controls that have already
-     * been classified as navigation candidates.
-     */
-    if (
-      isNavigationCandidate(
-        button,
-        currentScene
-      )
-    ) {
-      const next =
-        currentScene + 1;
-
-      if (getScene(next)) {
-        return next;
-      }
-    }
-
-    return null;
-  }
-
-
-  /* ============================================================
-     13. COMPLETE TARGET RESOLUTION
-     ============================================================ */
-
-  function resolveNavigationTarget(button) {
-    if (!button) return null;
-
-    const currentScene =
-      getSceneNumberFromElement(button) ||
-      state.currentScene;
-
-    /*
-     * PRIORITY 1
-     * Explicit target.
-     */
-    const explicit =
-      resolveExplicitTarget(button);
-
-    if (
-      explicit &&
-      getScene(explicit)
-    ) {
-      return explicit;
-    }
-
-    /*
-     * PRIORITY 2
-     * Semantic direction.
-     */
-    const direction =
-      inferTargetDirection(button);
-
-    if (direction === "next") {
-      const next =
-        currentScene + 1;
-
-      if (getScene(next)) {
-        return next;
-      }
-    }
-
-    if (direction === "back") {
-      const previous =
-        currentScene - 1;
-
-      if (
-        previous >= 1 &&
-        getScene(previous)
-      ) {
-        return previous;
-      }
-    }
-
-    /*
-     * PRIORITY 3
-     * Contextual scene fallback.
-     *
-     * This is the part missing from the previous version.
-     */
-    const contextual =
-      getContextualFallbackTarget(
-        button,
-        currentScene
+      control.classList.toggle(
+        "is-playing",
+        active
       );
 
-    if (
-      contextual &&
-      getScene(contextual)
-    ) {
-      return contextual;
-    }
-
-    return null;
-  }
-
-
-  /* ============================================================
-     14. NAVIGATION CLICK HANDLER
-     ============================================================ */
-
-  async function handleNavigationClick(event) {
-    const clicked =
-      event.target;
-
-    if (!isElement(clicked)) {
-      return;
-    }
-
-    const button =
-      clicked.closest(
-        "button, a, [role='button']"
+      control.setAttribute(
+        "aria-pressed",
+        active ? "true" : "false"
       );
 
-    if (!button) {
-      return;
-    }
+      const label =
+        active
+          ? "pause music"
+          : "play music";
 
-    /*
-     * If the element is inside a reveal interaction,
-     * do not let scene navigation steal it.
-     */
-    if (
-      isInteractiveRevealButton(button)
-    ) {
-      return;
-    }
-
-    /*
-     * External links must remain normal links.
-     */
-    if (
-      button.tagName.toLowerCase() === "a"
-    ) {
-      const href =
-        button.getAttribute("href");
-
-      if (
-        href &&
-        !href.startsWith("#scene") &&
-        !href.startsWith("javascript:")
-      ) {
-        return;
-      }
-    }
-
-    const currentScene =
-      getSceneNumberFromElement(button) ||
-      state.currentScene;
-
-    /*
-     * Resolve target BEFORE preventing default.
-     */
-    let target =
-      resolveNavigationTarget(button);
-
-    /*
-     * ABSOLUTE RECOVERY:
-     *
-     * If this is a recognized navigation button
-     * in Scene 8, Scene 8 MUST lead to Scene 9.
-     *
-     * This prevents the exact failure where the
-     * previous resolver returned null.
-     */
-    if (
-      !target &&
-      currentScene === 8 &&
-      isNavigationCandidate(
-        button,
-        8
-      )
-    ) {
-      target = 9;
-    }
-
-    /*
-     * Same principle for Scene 9.
-     */
-    if (
-      !target &&
-      currentScene === 9 &&
-      isNavigationCandidate(
-        button,
-        9
-      )
-    ) {
-      target = 10;
-    }
-
-    if (!target) {
-      return;
-    }
-
-    /*
-     * Only now prevent default.
-     */
-    event.preventDefault();
-    event.stopPropagation();
-
-    /*
-     * Scene 8 must never accidentally remain Scene 8.
-     */
-    if (
-      currentScene === 8 &&
-      target !== 9
-    ) {
-      target = 9;
-    }
-
-    /*
-     * Scene 9 must never accidentally remain Scene 9.
-     */
-    if (
-      currentScene === 9 &&
-      target !== 10
-    ) {
-      target = 10;
-    }
-
-    /*
-     * Scene 1's first click is the music gesture.
-     */
-    if (
-      currentScene === 1 &&
-      target === 2
-    ) {
-      state.audio.userHasInteracted = true;
-    }
-
-    await goToScene(target);
-  }
-
-
-  function bindNavigationSystem() {
-    /*
-     * ONE delegated click listener.
-     *
-     * We intentionally do not attach individual listeners
-     * to every button because scenes may be dynamically
-     * changed/revealed.
-     */
-    document.addEventListener(
-      "click",
-      handleNavigationClick,
-      false
-    );
-  }
-
-
-  /* ============================================================
-     15. SCENE TRANSITION ENGINE
-     ============================================================ */
-
-  async function goToScene(targetScene) {
-    const target =
-      Number(targetScene);
-
-    if (
-      !Number.isFinite(target)
-    ) {
-      return false;
-    }
-
-    if (
-      !getScene(target)
-    ) {
-      console.warn(
-        `[Bolu Ubi] Scene ${target} does not exist.`
+      control.setAttribute(
+        "aria-label",
+        label
       );
-
-      return false;
-    }
-
-    if (
-      state.isTransitioning
-    ) {
-      return false;
-    }
-
-    if (
-      target === state.currentScene
-    ) {
-      return false;
-    }
-
-    const from =
-      state.currentScene;
-
-    const fromElement =
-      getScene(from);
-
-    const toElement =
-      getScene(target);
-
-    if (!toElement) {
-      return false;
-    }
-
-    state.isTransitioning = true;
-
-    const transitionToken =
-      ++state.transitionToken;
-
-    try {
-      /*
-       * Prepare outgoing scene.
-       */
-      if (fromElement) {
-        fromElement.classList.add(
-          CONFIG.leavingClass
-        );
-      }
-
-      /*
-       * Fade/cover visual.
-       */
-      await transitionCover();
-
-      if (
-        transitionToken !==
-        state.transitionToken
-      ) {
-        return false;
-      }
-
-      /*
-       * Change scene.
-       */
-      state.previousScene = from;
-      state.currentScene = target;
-
-      for (const scene of state.scenes) {
-        setSceneVisibility(
-          scene.element,
-          scene.number === target
-        );
-      }
-
-      resetSceneScroll(toElement);
-
-      toElement.classList.remove(
-        CONFIG.leavingClass
-      );
-
-      toElement.classList.add(
-        CONFIG.enteringClass
-      );
-
-      /*
-       * Audio transition occurs according
-       * to the emotional architecture.
-       */
-      await handleAudioForSceneChange(
-        from,
-        target
-      );
-
-      /*
-       * Scene-specific initialization.
-       */
-      await runSceneEnterHook(
-        target,
-        from
-      );
-
-      /*
-       * Reveal.
-       */
-      await transitionReveal();
-
-      /*
-       * Give CSS entrance animation a moment.
-       */
-      if (!state.reducedMotion) {
-        await sleep(80);
-      }
-
-      toElement.classList.remove(
-        CONFIG.enteringClass
-      );
-
-      if (fromElement) {
-        fromElement.classList.remove(
-          CONFIG.leavingClass
-        );
-      }
-
-      updateProgressIndicators();
-
-      updateDocumentTitle(target);
-
-      return true;
-    } catch (error) {
-      console.error(
-        "[Bolu Ubi] Scene transition error:",
-        error
-      );
-
-      /*
-       * Recovery:
-       * ensure target is still visible.
-       */
-      for (const scene of state.scenes) {
-        setSceneVisibility(
-          scene.element,
-          scene.number === target
-        );
-      }
-
-      return false;
-    } finally {
-      state.isTransitioning = false;
-    }
-  }
-
-
-  /* ============================================================
-     16. DOCUMENT TITLE
-     ============================================================ */
-
-  function updateDocumentTitle(sceneNumber) {
-    /*
-     * Keep the requested browser tab title.
-     */
-    document.title = "Bolu Ubi 🐣";
-  }
-
-
-  /* ============================================================
-     17. SCENE 2 — MATH / BIRTHDAY
-     ============================================================ */
-
-  function typesetMathIfAvailable() {
-    /*
-     * MathJax is optional.
-     *
-     * The page should NEVER depend on MathJax
-     * to initialize navigation.
-     */
-    if (
-      window.MathJax &&
-      typeof window.MathJax.typesetPromise === "function"
-    ) {
-      try {
-        return window.MathJax.typesetPromise();
-      } catch {
-        return Promise.resolve();
-      }
-    }
-
-    return Promise.resolve();
-  }
-
-
-  async function enterScene2() {
-    await typesetMathIfAvailable();
-
-    /*
-     * Subtle entrance treatment for math blocks.
-     */
-    const scene =
-      getScene(2);
-
-    if (!scene) return;
-
-    const equation =
-      $(
-        ".equation, .math-equation, [data-equation]",
-        scene
-      );
-
-    if (equation) {
-      equation.classList.add(
-        "math-ready"
-      );
-    }
-  }
-
-
-  /* ============================================================
-     18. SCENE 3 — TIMELINE
-     ============================================================ */
-
-  function enterScene3() {
-    const scene =
-      getScene(3);
-
-    if (!scene) return;
-
-    const timelineItems =
-      $$(
-        ".timeline-item, [data-timeline-item]",
-        scene
-      );
-
-    timelineItems.forEach(
-      (item, index) => {
-        item.style.setProperty(
-          "--timeline-index",
-          index
-        );
-      }
-    );
-  }
-
-
-  /* ============================================================
-     19. SCENE 4 — TRAIT REVEALS
-     ============================================================ */
-
-  function initializeRevealSystem(sceneNumber) {
-    const scene =
-      getScene(sceneNumber);
-
-    if (!scene) return;
-
-    const revealButtons =
-      $$(
-        CONFIG.selectors.revealButton,
-        scene
-      );
-
-    revealButtons.forEach(
-      (button, index) => {
-        /*
-         * If there is no target attribute,
-         * try to infer the adjacent reveal content.
-         */
-        let targetSelector =
-          button.getAttribute(
-            "data-reveal"
-          ) ||
-          button.getAttribute(
-            "data-reveal-target"
-          );
-
-        let target = null;
-
-        if (targetSelector) {
-          try {
-            target =
-              scene.querySelector(
-                targetSelector
-              );
-          } catch {
-            target = null;
-          }
-
-          /*
-           * It may be an ID without "#".
-           */
-          if (!target) {
-            target =
-              document.getElementById(
-                targetSelector.replace(/^#/, "")
-              );
-          }
-        }
-
-        /*
-         * Try aria-controls.
-         */
-        if (!target) {
-          const controls =
-            button.getAttribute(
-              "aria-controls"
-            );
-
-          if (controls) {
-            target =
-              document.getElementById(
-                controls
-              );
-          }
-        }
-
-        /*
-         * Try common adjacent structures.
-         */
-        if (!target) {
-          target =
-            button.parentElement?.querySelector(
-              ".reveal-content, .trait-detail, .detail, .hidden-detail, [data-reveal-content]"
-            );
-        }
-
-        /*
-         * Try closest card.
-         */
-        if (!target) {
-          const card =
-            button.closest(
-              ".trait-card, .trait-item, .memory-card, .memory-item, .detail-card"
-            );
-
-          if (card) {
-            target =
-              $(".reveal-content, .trait-detail, .detail, .hidden-detail, [data-reveal-content]", card);
-          }
-        }
-
-        if (!target) return;
-
-        button.setAttribute(
-          "aria-expanded",
-          "false"
-        );
-
-        target.setAttribute(
-          "aria-hidden",
-          "true"
-        );
-
-        target.classList.add(
-          "reveal-hidden"
-        );
-
-        /*
-         * Prevent duplicate listeners.
-         */
-        if (
-          button.dataset.revealBound === "true"
-        ) {
-          return;
-        }
-
-        button.dataset.revealBound = "true";
-
-        button.addEventListener(
-          "click",
-          event => {
-            /*
-             * Stop delegated scene navigation.
-             */
-            event.preventDefault();
-            event.stopPropagation();
-
-            const isOpen =
-              button.getAttribute(
-                "aria-expanded"
-              ) === "true";
-
-            button.setAttribute(
-              "aria-expanded",
-              String(!isOpen)
-            );
-
-            target.setAttribute(
-              "aria-hidden",
-              String(isOpen)
-            );
-
-            target.classList.toggle(
-              "reveal-hidden",
-              isOpen
-            );
-
-            target.classList.toggle(
-              "is-revealed",
-              !isOpen
-            );
-
-            button.classList.toggle(
-              "is-open",
-              !isOpen
-            );
-          }
-        );
-
-        /*
-         * Stagger metadata for CSS.
-         */
-        button.style.setProperty(
-          "--reveal-index",
-          index
-        );
-      }
-    );
-  }
-
-
-  /* ============================================================
-     20. SCENE 5 — HYDROPONICS / MEMORY
-     ============================================================ */
-
-  function initializeHydroponics() {
-    const scene =
-      getScene(5);
-
-    if (!scene) return;
-
-    /*
-     * Support the existing reveal system.
-     */
-    initializeRevealSystem(5);
-
-    /*
-     * Dedicated hydroponics controls, if present.
-     */
-    const hydroButtons =
-      $$(
-        [
-          "[data-hydroponics]",
-          "[data-hydro-reveal]",
-          ".hydroponics-trigger",
-          ".hydro-trigger"
-        ].join(","),
-        scene
-      );
-
-    hydroButtons.forEach(
-      button => {
-        if (
-          button.dataset.hydroBound === "true"
-        ) {
-          return;
-        }
-
-        button.dataset.hydroBound = "true";
-
-        button.addEventListener(
-          "click",
-          event => {
-            event.preventDefault();
-            event.stopPropagation();
-
-            const targetSelector =
-              button.getAttribute(
-                "data-hydroponics"
-              ) ||
-              button.getAttribute(
-                "data-hydro-reveal"
-              );
-
-            let target = null;
-
-            if (targetSelector) {
-              try {
-                target =
-                  scene.querySelector(
-                    targetSelector
-                  );
-              } catch {
-                target = null;
-              }
-
-              if (!target) {
-                target =
-                  document.getElementById(
-                    targetSelector.replace(/^#/, "")
-                  );
-              }
-            }
-
-            if (!target) {
-              target =
-                button.parentElement?.querySelector(
-                  ".hydro-detail, .hydro-content, .hydroponics-detail"
-                );
-            }
-
-            if (!target) {
-              return;
-            }
-
-            const currentlyOpen =
-              target.classList.contains(
-                "is-revealed"
-              );
-
-            target.classList.toggle(
-              "is-revealed",
-              !currentlyOpen
-            );
-
-            target.setAttribute(
-              "aria-hidden",
-              String(currentlyOpen)
-            );
-
-            button.setAttribute(
-              "aria-expanded",
-              String(!currentlyOpen)
-            );
-          }
-        );
-      }
-    );
-  }
-
-
-  /* ============================================================
-     21. SCENE 6 — PHOTO
-     ============================================================ */
-
-  function preparePhoto(sceneNumber) {
-    const scene =
-      getScene(sceneNumber);
-
-    if (!scene) return;
-
-    const images =
-      $$("img", scene);
-
-    images.forEach(image => {
-      image.setAttribute(
-        "draggable",
-        "false"
-      );
-
-      /*
-       * Do not force a crop.
-       */
-      image.style.maxWidth = "100%";
-      image.style.height = "auto";
-
-      /*
-       * Preserve the user's actual photo.
-       */
-      image.style.objectFit = "contain";
-
-      /*
-       * If image failed, don't let it break layout.
-       */
-      if (
-        image.dataset.imageSafetyBound !== "true"
-      ) {
-        image.dataset.imageSafetyBound = "true";
-
-        image.addEventListener(
-          "error",
-          () => {
-            image.classList.add(
-              "image-load-failed"
-            );
-
-            console.warn(
-              "[Bolu Ubi] Image could not be loaded:",
-              image.src
-            );
-          }
-        );
-      }
     });
-  }
+  };
 
 
-  /* ============================================================
-     22. SCENE 7 — TONE SHIFT
-     ============================================================ */
+  /* ==========================================================
+     16. CONFESSION THRESHOLD
+     ========================================================== */
 
-  function enterScene7() {
-    const scene =
-      getScene(7);
-
+  const enterConfession = async (scene) => {
     if (!scene) return;
 
-    scene.classList.add(
-      "tone-serious"
-    );
-  }
-
-
-  /* ============================================================
-     23. LETTER SOURCE
-     ============================================================ */
-
-  function getLetterSource(scene) {
-    if (!scene) return null;
-
     /*
-     * First priority:
-     * explicitly marked source.
-     */
-    let source =
-      $(CONFIG.selectors.letterSource, scene);
-
-    if (source) {
-      return source;
+      Prevent duplicate music transitions
+      if the scene is re-entered.
+    */
+    if (
+      !state.music.music2Played
+    ) {
+      await startMusic2();
     }
 
+    runSceneReveals(scene);
+
     /*
-     * Then hidden source blocks.
-     */
-    source =
-      $(
-        ".letter-full-text, .letter-source-text, #letter-source",
-        scene
+      Give the visual scene time to breathe.
+    */
+    await sleep(
+      prefersReducedMotion()
+        ? 1
+        : 250
+    );
+
+    setupConfessionInteraction(scene);
+  };
+
+
+  /* ==========================================================
+     17. TYPING ENGINE
+     ========================================================== */
+
+  const getTypingText = (element) => {
+    if (!element) return "";
+
+    /*
+      data-typing-text is safest because it preserves
+      whitespace and avoids reading child markup.
+    */
+    if (
+      element.dataset.typingText
+    ) {
+      return element.dataset.typingText;
+    }
+
+    return element.textContent || "";
+  };
+
+
+  const calculateCharacterDelay = (
+    character,
+    previousCharacter,
+    element
+  ) => {
+    const base =
+      Number(
+        element.dataset.typingSpeed
+      ) ||
+      CONFIG.typing.defaultSpeed;
+
+    /*
+      Slight natural variation.
+    */
+    const variation =
+      Math.random() * 18 - 9;
+
+    let delay =
+      Math.max(
+        CONFIG.typing.minimumDelay,
+        base + variation
       );
 
-    return source || null;
-  }
-
-
-  function getLetterTarget(scene) {
-    if (!scene) return null;
-
-    return $(
-      CONFIG.selectors.letterTarget,
-      scene
-    ) || $(
-      ".letter-body, .letter-copy, .message-body",
-      scene
-    );
-  }
-
-
-  function extractLetterText(scene) {
-    const source =
-      getLetterSource(scene);
-
-    if (source) {
-      return source.textContent.trim();
-    }
-
-    const target =
-      getLetterTarget(scene);
-
-    if (
-      target &&
-      target.dataset.originalText
-    ) {
-      return target.dataset.originalText;
-    }
-
-    if (target) {
-      return target.textContent.trim();
-    }
-
-    return "";
-  }
-
-
-  /* ============================================================
-     24. NATURAL TYPING ENGINE
-     ============================================================ */
-
-  function clearTypingTimers() {
-    for (
-      const timer of state.letter.timerIds
-    ) {
-      clearTimeout(timer);
-    }
-
-    state.letter.timerIds = [];
-  }
-
-
-  function stopTyping() {
-    clearTypingTimers();
-
-    state.letter.running = false;
-
-    if (
-      state.letter.abortController
-    ) {
-      try {
-        state.letter.abortController.abort();
-      } catch {
-        // Ignore.
-      }
-
-      state.letter.abortController = null;
-    }
-  }
-
-
-  function getCharacterDelay(
-    character,
-    previousCharacter
-  ) {
-    let delay =
-      CONFIG.typing.baseDelay;
-
     /*
-     * Slight natural variance.
-     */
-    const variance =
-      Math.floor(
-        Math.random() * 12
-      ) - 6;
-
-    delay += variance;
-
-    /*
-     * Punctuation creates thought pauses.
-     */
-    if (
-      character === "," ||
-      character === ";"
-    ) {
-      delay +=
-        CONFIG.typing.commaExtra;
-    }
-
+      Human-like pauses.
+    */
     if (
       character === "." ||
       character === "!" ||
@@ -2357,1231 +1437,1996 @@
     }
 
     if (
-      character === "…" ||
-      character === "😭" ||
-      character === "🥺"
+      character === "," ||
+      character === ";"
     ) {
       delay +=
-        CONFIG.typing.emotionalPause;
+        CONFIG.typing.commaPause;
     }
 
-    /*
-     * Paragraph / line breaks.
-     */
-    if (character === "\n") {
+    if (
+      previousCharacter === "\n" &&
+      character !== "\n"
+    ) {
       delay +=
         CONFIG.typing.paragraphPause;
     }
 
-    /*
-     * Slight hesitation after long words.
-     */
-    if (
-      previousCharacter &&
-      /\S/.test(previousCharacter) &&
-      character === " "
-    ) {
-      delay += 4;
-    }
-
-    return clamp(
-      delay,
-      7,
-      1200
-    );
-  }
+    return delay;
+  };
 
 
-  function prepareLetterTarget(target) {
-    if (!target) return;
-
-    if (
-      !target.dataset.originalText
-    ) {
-      target.dataset.originalText =
-        target.textContent.trim();
-    }
-
-    target.setAttribute(
-      "aria-live",
-      "polite"
-    );
-
-    target.classList.add(
-      "typing-active"
-    );
-  }
-
-
-  async function typeLetter(
-    scene,
+  const typeIntoElement = async (
+    element,
     options = {}
-  ) {
+  ) => {
+    if (!element) return;
+
     const {
-      force = false
+      skipIfDone = false
     } = options;
 
-    if (!scene) return;
+    const text =
+      getTypingText(element);
 
-    const target =
-      getLetterTarget(scene);
-
-    if (!target) {
-      return;
-    }
+    if (!text) return;
 
     if (
-      state.letter.running
+      skipIfDone &&
+      element.dataset.typed === "true"
     ) {
       return;
     }
 
-    if (
-      state.letter.completed &&
-      !force
-    ) {
-      return;
-    }
-
-    const sourceText =
-      extractLetterText(scene);
-
-    if (!sourceText) {
-      return;
-    }
-
+    /*
+      Cancel any existing typing operation.
+    */
     stopTyping();
 
-    state.letter.running = true;
-    state.letter.completed = false;
-
-    state.letter.abortController =
+    const controller =
       new AbortController();
 
-    prepareLetterTarget(target);
+    state.typing.controller =
+      controller;
+
+    state.typing.active = true;
+
+    element.classList.add(
+      "is-typing"
+    );
 
     /*
-     * Save original text.
-     */
-    target.dataset.originalText =
-      sourceText;
-
-    /*
-     * If reduced motion:
-     * show everything immediately.
-     */
-    if (state.reducedMotion) {
-      target.textContent =
-        sourceText;
-
-      state.letter.running = false;
-      state.letter.completed = true;
-
-      target.classList.remove(
-        "typing-active"
-      );
-
-      target.classList.add(
-        "typing-complete"
-      );
-
-      return;
+      Store original text once.
+    */
+    if (
+      !element.dataset.originalTypingText
+    ) {
+      element.dataset.originalTypingText =
+        text;
     }
 
     /*
-     * Build progressively.
-     */
-    target.textContent = "";
+      Clear only visual text.
+    */
+    element.textContent = "";
 
-    let index = 0;
+    const chars =
+      Array.from(text);
 
-    while (
-      index < sourceText.length
+    let previousCharacter = "";
+
+    for (
+      let index = 0;
+      index < chars.length;
+      index++
     ) {
       if (
-        state.currentScene !== 8
-      ) {
-        break;
-      }
-
-      const character =
-        sourceText[index];
-
-      const previous =
-        index > 0
-          ? sourceText[index - 1]
-          : "";
-
-      target.textContent += character;
-
-      const delay =
-        getCharacterDelay(
-          character,
-          previous
-        );
-
-      await sleep(delay);
-
-      index++;
-    }
-
-    /*
-     * If scene changed during typing,
-     * don't mark it as complete.
-     */
-    if (
-      state.currentScene !== 8
-    ) {
-      state.letter.running = false;
-      return;
-    }
-
-    /*
-     * Guarantee exact final content.
-     */
-    target.textContent =
-      sourceText;
-
-    state.letter.running = false;
-    state.letter.completed = true;
-
-    target.classList.remove(
-      "typing-active"
-    );
-
-    target.classList.add(
-      "typing-complete"
-    );
-  }
-
-
-  async function enterScene8() {
-    const scene =
-      getScene(8);
-
-    if (!scene) return;
-
-    /*
-     * Important:
-     * We do not reset the letter if Tata goes
-     * back to Scene 8 after already reading it.
-     *
-     * This prevents the site from becoming annoying.
-     */
-    if (
-      state.letter.completed
-    ) {
-      return;
-    }
-
-    /*
-     * Small intro line can fade before the typing starts.
-     */
-    scene.classList.add(
-      "letter-scene-ready"
-    );
-
-    await sleep(
-      state.reducedMotion
-        ? 0
-        : 380
-    );
-
-    await typeLetter(scene);
-  }
-
-
-  /* ============================================================
-     25. SCENE 9 — QUIET MOMENT
-     ============================================================ */
-
-  function enterScene9() {
-    const scene =
-      getScene(9);
-
-    if (!scene) return;
-
-    /*
-     * Scene 9 is intentionally quiet.
-     */
-    scene.classList.add(
-      "quiet-scene"
-    );
-
-    /*
-     * Safety:
-     * music1 should not continue here.
-     *
-     * We do not wait for the stop here because
-     * the actual fade belongs to 9 → 10.
-     */
-    if (
-      state.audio.music1 &&
-      !state.audio.music1.paused
-    ) {
-      stopTrack(
-        "music1",
-        true
-      );
-    }
-  }
-
-
-  /* ============================================================
-     26. SCENE 10 — CLIMAX / EPILOGUE
-     ============================================================ */
-
-  function enterScene10() {
-    const scene =
-      getScene(10);
-
-    if (!scene) return;
-
-    scene.classList.add(
-      "climax-scene"
-    );
-
-    /*
-     * Stagger stickers if they exist.
-     */
-    const stickers =
-      $$(
-        [
-          "[data-sticker]",
-          ".sticker",
-          ".stiker"
-        ].join(","),
-        scene
-      );
-
-    stickers.forEach(
-      (sticker, index) => {
-        sticker.style.setProperty(
-          "--sticker-index",
-          index
-        );
-      }
-    );
-
-    /*
-     * Optional epilogue interaction.
-     */
-    initializeEpilogue(scene);
-  }
-
-
-  function initializeEpilogue(scene) {
-    if (!scene) return;
-
-    const buttons =
-      $$(
-        [
-          "[data-epilogue]",
-          ".epilogue-trigger",
-          ".climax-trigger"
-        ].join(","),
-        scene
-      );
-
-    buttons.forEach(button => {
-      if (
-        button.dataset.epilogueBound === "true"
+        controller.signal.aborted
       ) {
         return;
       }
 
-      button.dataset.epilogueBound = "true";
+      const character =
+        chars[index];
 
-      button.addEventListener(
+      element.textContent +=
+        character;
+
+      /*
+        Keep caret / cursor behavior CSS-driven.
+      */
+      element.classList.add(
+        "has-typed-content"
+      );
+
+      if (
+        prefersReducedMotion()
+      ) {
+        continue;
+      }
+
+      const delay =
+        calculateCharacterDelay(
+          character,
+          previousCharacter,
+          element
+        );
+
+      await sleep(delay);
+
+      previousCharacter =
+        character;
+    }
+
+    element.dataset.typed =
+      "true";
+
+    element.classList.remove(
+      "is-typing"
+    );
+
+    state.typing.active = false;
+    state.typing.controller = null;
+  };
+
+
+  const stopTyping = () => {
+    if (
+      state.typing.controller
+    ) {
+      try {
+        state.typing.controller.abort();
+      } catch {}
+    }
+
+    state.typing.controller = null;
+    state.typing.active = false;
+
+    $$(CONFIG.selectors.typing)
+      .forEach((element) => {
+        element.classList.remove(
+          "is-typing"
+        );
+      });
+  };
+
+
+  const restoreTyping = (
+    element
+  ) => {
+    if (!element) return;
+
+    const original =
+      element.dataset.originalTypingText;
+
+    if (
+      original
+    ) {
+      element.textContent =
+        original;
+
+      element.dataset.typed =
+        "false";
+    }
+  };
+
+
+  const runTypingInScene = async (
+    scene
+  ) => {
+    const typingElements =
+      $$(CONFIG.selectors.typing, scene);
+
+    if (!typingElements.length) {
+      return;
+    }
+
+    for (
+      const element of typingElements
+    ) {
+      if (
+        element.dataset.autotype === "false"
+      ) {
+        continue;
+      }
+
+      await typeIntoElement(
+        element,
+        {
+          skipIfDone: true
+        }
+      );
+
+      /*
+        Natural breathing space between
+        separate blocks.
+      */
+      if (
+        !prefersReducedMotion()
+      ) {
+        await sleep(180);
+      }
+    }
+  };
+
+
+  /* ==========================================================
+     18. EXPANDABLE PERSONAL CARDS
+     ========================================================== */
+
+  const toggleExpandable = (
+    control
+  ) => {
+    if (!control) return;
+
+    const targetSelector =
+      control.dataset.expand;
+
+    if (!targetSelector) return;
+
+    let target = null;
+
+    try {
+      target =
+        document.querySelector(
+          targetSelector
+        );
+    } catch {}
+
+    /*
+      Also support:
+      data-expand="hydroponics"
+      => #hydroponics
+    */
+    if (!target) {
+      target =
+        document.getElementById(
+          targetSelector
+        );
+    }
+
+    if (!target) return;
+
+    const currentlyOpen =
+      target.classList.contains(
+        "is-open"
+      ) ||
+      target.hidden === false;
+
+    if (currentlyOpen) {
+      target.classList.remove(
+        "is-open"
+      );
+
+      target.hidden = true;
+
+      control.setAttribute(
+        "aria-expanded",
+        "false"
+      );
+
+      return;
+    }
+
+    target.hidden = false;
+
+    /*
+      Force layout before animation class.
+    */
+    void target.offsetWidth;
+
+    target.classList.add(
+      "is-open"
+    );
+
+    control.setAttribute(
+      "aria-expanded",
+      "true"
+    );
+
+    state.interaction.expandedCards.add(
+      target
+    );
+  };
+
+
+  const initializeExpandableElements = () => {
+    const controls =
+      $$(
+        CONFIG.selectors.expandable
+      );
+
+    controls.forEach((control) => {
+      const targetSelector =
+        control.dataset.expand;
+
+      if (!targetSelector) return;
+
+      let target = null;
+
+      try {
+        target =
+          document.querySelector(
+            targetSelector
+          );
+      } catch {}
+
+      if (!target) {
+        target =
+          document.getElementById(
+            targetSelector
+          );
+      }
+
+      if (!target) return;
+
+      /*
+        Important:
+        Don't rely on CSS hidden alone.
+      */
+      if (
+        !target.classList.contains(
+          "is-open"
+        )
+      ) {
+        target.hidden = true;
+      }
+
+      control.setAttribute(
+        "aria-expanded",
+        target.classList.contains(
+          "is-open"
+        )
+          ? "true"
+          : "false"
+      );
+    });
+  };
+
+
+  /* ==========================================================
+     19. HYDROPONICS MEMORY
+     ========================================================== */
+
+  const setupHydroponics = (
+    scene
+  ) => {
+    if (!scene) return;
+
+    const nativeDetails =
+      $("details[data-hydroponics]", scene);
+
+    if (nativeDetails) {
+      nativeDetails.addEventListener(
+        "toggle",
+        () => {
+          state.interaction.openedHydroponics =
+            nativeDetails.open;
+
+          nativeDetails.classList.toggle(
+            "is-open",
+            nativeDetails.open
+          );
+        }
+      );
+    }
+
+    /*
+      Custom button-based version.
+    */
+    const controls =
+      $$(
+        CONFIG.selectors.hydroponics,
+        scene
+      );
+
+    controls.forEach((control) => {
+      if (
+        control.dataset.hydroBound === "true"
+      ) {
+        return;
+      }
+
+      control.dataset.hydroBound = "true";
+
+      control.addEventListener(
         "click",
-        event => {
-          event.preventDefault();
-          event.stopPropagation();
+        () => {
+          toggleHydroponics(
+            control,
+            scene
+          );
+        }
+      );
+    });
+  };
 
-          const targetSelector =
-            button.getAttribute(
-              "data-epilogue"
+
+  const toggleHydroponics = (
+    control,
+    scene
+  ) => {
+    const targetId =
+      control.dataset.hydroponics ||
+      control.dataset.expand;
+
+    if (!targetId) return;
+
+    let target =
+      document.getElementById(
+        targetId.replace(/^#/, "")
+      );
+
+    if (!target) {
+      try {
+        target =
+          document.querySelector(
+            targetId
+          );
+      } catch {}
+    }
+
+    if (!target) {
+      console.warn(
+        "[Bolu Ubi] Hydroponics target tidak ditemukan:",
+        targetId
+      );
+
+      return;
+    }
+
+    const isOpen =
+      target.classList.contains(
+        "is-open"
+      );
+
+    if (isOpen) {
+      target.classList.remove(
+        "is-open"
+      );
+
+      target.hidden = true;
+
+      control.classList.remove(
+        "is-open"
+      );
+
+      control.setAttribute(
+        "aria-expanded",
+        "false"
+      );
+
+      state.interaction.openedHydroponics =
+        false;
+
+      return;
+    }
+
+    target.hidden = false;
+
+    void target.offsetWidth;
+
+    target.classList.add(
+      "is-open"
+    );
+
+    control.classList.add(
+      "is-open"
+    );
+
+    control.setAttribute(
+      "aria-expanded",
+      "true"
+    );
+
+    state.interaction.openedHydroponics =
+      true;
+  };
+
+
+  /* ==========================================================
+     20. TIMELINE
+     ========================================================== */
+
+  const setupTimeline = (
+    scene
+  ) => {
+    if (!scene) return;
+
+    const items =
+      $$(
+        CONFIG.selectors.timelineItem,
+        scene
+      );
+
+    items.forEach((item, index) => {
+      if (
+        item.dataset.timelineBound === "true"
+      ) {
+        return;
+      }
+
+      item.dataset.timelineBound =
+        "true";
+
+      item.setAttribute(
+        "tabindex",
+        "0"
+      );
+
+      item.setAttribute(
+        "role",
+        "button"
+      );
+
+      item.setAttribute(
+        "aria-expanded",
+        item.classList.contains(
+          "is-active"
+        )
+          ? "true"
+          : "false"
+      );
+
+      const activate = () => {
+        items.forEach((other) => {
+          if (other !== item) {
+            other.classList.remove(
+              "is-active"
             );
 
-          let target = null;
-
-          if (targetSelector) {
-            try {
-              target =
-                scene.querySelector(
-                  targetSelector
-                );
-            } catch {
-              target = null;
-            }
-
-            if (!target) {
-              target =
-                document.getElementById(
-                  targetSelector.replace(/^#/, "")
-                );
-            }
+            other.setAttribute(
+              "aria-expanded",
+              "false"
+            );
           }
+        });
 
-          if (!target) {
-            target =
-              button.parentElement?.querySelector(
-                ".epilogue-content, .epilogue-text, .after-content"
-              );
+        item.classList.toggle(
+          "is-active"
+        );
+
+        item.setAttribute(
+          "aria-expanded",
+          item.classList.contains(
+            "is-active"
+          )
+            ? "true"
+            : "false"
+        );
+      };
+
+      item.addEventListener(
+        "click",
+        activate
+      );
+
+      item.addEventListener(
+        "keydown",
+        (event) => {
+          if (
+            event.key === "Enter" ||
+            event.key === " "
+          ) {
+            event.preventDefault();
+            activate();
           }
+        }
+      );
 
-          if (!target) return;
+      /*
+        First item can be active if requested
+        by HTML.
+      */
+      if (
+        index === 0 &&
+        item.dataset.timelineDefault === "true"
+      ) {
+        item.classList.add(
+          "is-active"
+        );
+      }
+    });
+  };
 
-          target.classList.add(
-            "is-revealed"
+
+  /* ==========================================================
+     21. PHOTO REVEAL
+     ========================================================== */
+
+  const revealPhoto = (
+    scene
+  ) => {
+    if (!scene) return;
+
+    const photo =
+      $(
+        CONFIG.selectors.photo,
+        scene
+      );
+
+    if (!photo) return;
+
+    const wrapper =
+      photo.closest(
+        ".photo-reveal, [data-photo-wrap]"
+      ) ||
+      photo.parentElement;
+
+    if (wrapper) {
+      wrapper.classList.add(
+        "is-revealed"
+      );
+    }
+
+    photo.classList.add(
+      "is-revealed"
+    );
+
+    state.interaction.revealedPhoto =
+      true;
+  };
+
+
+  const setupPhoto = (
+    scene
+  ) => {
+    if (!scene) return;
+
+    const controls =
+      $$(
+        CONFIG.selectors.photoReveal,
+        scene
+      );
+
+    controls.forEach((control) => {
+      if (
+        control.dataset.photoBound === "true"
+      ) {
+        return;
+      }
+
+      control.dataset.photoBound =
+        "true";
+
+      control.addEventListener(
+        "click",
+        () => {
+          revealPhoto(scene);
+
+          control.classList.add(
+            "is-used"
           );
 
-          target.setAttribute(
-            "aria-hidden",
-            "false"
-          );
-
-          button.classList.add(
-            "is-open"
-          );
-
-          button.setAttribute(
+          control.setAttribute(
             "aria-expanded",
             "true"
           );
         }
       );
     });
-  }
+  };
 
 
-  /* ============================================================
-     27. SCENE ENTER HOOKS
-     ============================================================ */
+  /* ==========================================================
+     22. CONFESSION INTERACTION
+     ========================================================== */
 
-  async function runSceneEnterHook(
-    sceneNumber,
-    previousScene
-  ) {
-    switch (sceneNumber) {
-      case 1:
-        enterScene1();
+  const setupConfessionInteraction = (
+    scene
+  ) => {
+    if (!scene) return;
+
+    const buttons =
+      $$(
+        "[data-confession-action]",
+        scene
+      );
+
+    buttons.forEach((button) => {
+      if (
+        button.dataset.confessionBound === "true"
+      ) {
+        return;
+      }
+
+      button.dataset.confessionBound =
+        "true";
+
+      button.addEventListener(
+        "click",
+        async () => {
+          const action =
+            button.dataset.confessionAction;
+
+          if (
+            action === "reveal"
+          ) {
+            revealConfession(scene);
+          }
+
+          if (
+            action === "continue"
+          ) {
+            const target =
+              resolveNavigationTarget(
+                button
+              );
+
+            if (
+              target !== null &&
+              target !== -1
+            ) {
+              await navigateToIndex(
+                target
+              );
+            }
+          }
+        }
+      );
+    });
+  };
+
+
+  const revealConfession = (
+    scene
+  ) => {
+    if (!scene) return;
+
+    const hiddenParts =
+      $$(
+        "[data-confession-reveal]",
+        scene
+      );
+
+    hiddenParts.forEach(
+      (element, index) => {
+        const delay =
+          prefersReducedMotion()
+            ? 0
+            : index * 260;
+
+        window.setTimeout(() => {
+          element.classList.add(
+            "is-revealed"
+          );
+        }, delay);
+      }
+    );
+
+    scene.classList.add(
+      "confession-awakened"
+    );
+
+    /*
+      Optional final celebration.
+    */
+    if (
+      scene.dataset.confettiOnReveal ===
+      "true"
+    ) {
+      triggerConfetti(scene);
+    }
+  };
+
+
+  /* ==========================================================
+     23. CONFETTI
+     ----------------------------------------------------------
+     Lightweight DOM implementation.
+     No external library.
+     ========================================================== */
+
+  const triggerConfetti = (
+    scene
+  ) => {
+    if (!scene) return;
+
+    if (
+      prefersReducedMotion()
+    ) {
+      return;
+    }
+
+    const host =
+      $(
+        CONFIG.selectors.confetti,
+        scene
+      ) ||
+      scene;
+
+    /*
+      Avoid duplicate bursts.
+    */
+    if (
+      host.dataset.confettiActive ===
+      "true"
+    ) {
+      return;
+    }
+
+    host.dataset.confettiActive =
+      "true";
+
+    const container =
+      document.createElement(
+        "div"
+      );
+
+    container.className =
+      "confetti-layer";
+
+    container.setAttribute(
+      "aria-hidden",
+      "true"
+    );
+
+    const count =
+      window.innerWidth < 600
+        ? 28
+        : 44;
+
+    for (
+      let i = 0;
+      i < count;
+      i++
+    ) {
+      const piece =
+        document.createElement(
+          "span"
+        );
+
+      piece.className =
+        "confetti-piece";
+
+      const left =
+        Math.random() * 100;
+
+      const delay =
+        Math.random() * 500;
+
+      const duration =
+        2400 +
+        Math.random() * 1900;
+
+      const rotation =
+        Math.random() * 720 - 360;
+
+      const drift =
+        Math.random() * 160 - 80;
+
+      piece.style.left =
+        `${left}%`;
+
+      piece.style.animationDelay =
+        `${delay}ms`;
+
+      piece.style.animationDuration =
+        `${duration}ms`;
+
+      piece.style.setProperty(
+        "--confetti-rotation",
+        `${rotation}deg`
+      );
+
+      piece.style.setProperty(
+        "--confetti-drift",
+        `${drift}px`
+      );
+
+      /*
+        We intentionally avoid forcing colors here.
+        CSS controls the visual palette.
+      */
+
+      container.appendChild(
+        piece
+      );
+    }
+
+    host.appendChild(
+      container
+    );
+
+    window.setTimeout(() => {
+      container.remove();
+
+      host.dataset.confettiActive =
+        "false";
+    }, CONFIG.animation.confettiDuration);
+  };
+
+
+  /* ==========================================================
+     24. REPLAY
+     ========================================================== */
+
+  const resetExperience = async () => {
+    /*
+      Stop music completely.
+    */
+    if (audio1) {
+      resetAudio(audio1);
+      audio1.volume = 0;
+    }
+
+    if (audio2) {
+      resetAudio(audio2);
+      audio2.volume = 0;
+    }
+
+    state.music.started = false;
+    state.music.current = "none";
+    state.music.transitioning = false;
+    state.music.music1Played = false;
+    state.music.music2Played = false;
+
+    stopTyping();
+
+    /*
+      Restore typing blocks.
+    */
+    $$(CONFIG.selectors.typing)
+      .forEach((element) => {
+        restoreTyping(element);
+      });
+
+    /*
+      Close expandable cards.
+    */
+    $$(CONFIG.selectors.expandable)
+      .forEach((control) => {
+        const targetSelector =
+          control.dataset.expand;
+
+        if (!targetSelector) return;
+
+        let target = null;
+
+        try {
+          target =
+            document.querySelector(
+              targetSelector
+            );
+        } catch {}
+
+        if (!target) {
+          target =
+            document.getElementById(
+              targetSelector
+            );
+        }
+
+        if (!target) return;
+
+        target.hidden = true;
+
+        target.classList.remove(
+          "is-open"
+        );
+
+        control.setAttribute(
+          "aria-expanded",
+          "false"
+        );
+      });
+
+    /*
+      Reset photo reveal.
+    */
+    $$(CONFIG.selectors.photo)
+      .forEach((photo) => {
+        photo.classList.remove(
+          "is-revealed"
+        );
+      });
+
+    $$(CONFIG.selectors.photoReveal)
+      .forEach((button) => {
+        button.classList.remove(
+          "is-used"
+        );
+
+        button.setAttribute(
+          "aria-expanded",
+          "false"
+        );
+      });
+
+    /*
+      Reset generic reveals.
+    */
+    $$(CONFIG.selectors.reveal)
+      .forEach((element) => {
+        element.classList.remove(
+          "is-revealed"
+        );
+      });
+
+    /*
+      Reset confession.
+    */
+    $$(".confession-awakened")
+      .forEach((element) => {
+        element.classList.remove(
+          "confession-awakened"
+        );
+      });
+
+    $$(
+      "[data-confession-reveal]"
+    ).forEach((element) => {
+      element.classList.remove(
+        "is-revealed"
+      );
+    });
+
+    /*
+      Return to opening.
+    */
+    state.currentSceneIndex = 0;
+    state.previousSceneIndex = -1;
+
+    scenes.forEach((scene, index) => {
+      scene.classList.toggle(
+        "is-active",
+        index === 0
+      );
+
+      scene.classList.remove(
+        "is-entering",
+        "is-leaving"
+      );
+    });
+
+    updateAccessibility(
+      scenes[0]
+    );
+
+    updateProgress();
+
+    updateMusicUI();
+
+    /*
+      Let the first scene settle.
+    */
+    await sleep(100);
+
+    focusScene(
+      scenes[0]
+    );
+  };
+
+
+  /* ==========================================================
+     25. EVENT DELEGATION
+     ========================================================== */
+
+  const handleClick = async (event) => {
+    const target =
+      event.target;
+
+    if (!(target instanceof Element)) {
+      return;
+    }
+
+    /*
+      ----------------------------------------------------------
+      OPENING
+      ----------------------------------------------------------
+    */
+    const openingControl =
+      target.closest(
+        '[data-action="open"], [data-action="enter"], [data-action="start"]'
+      );
+
+    if (openingControl) {
+      event.preventDefault();
+
+      await handleOpeningAction(
+        openingControl
+      );
+
+      return;
+    }
+
+
+    /*
+      ----------------------------------------------------------
+      NORMAL SCENE NAVIGATION
+      ----------------------------------------------------------
+    */
+    const navControl =
+      target.closest(
+        `${CONFIG.selectors.next}, ${CONFIG.selectors.previous}, ${CONFIG.selectors.go}`
+      );
+
+    if (navControl) {
+      handleNavigationControl(
+        event
+      );
+
+      return;
+    }
+
+
+    /*
+      ----------------------------------------------------------
+      EXPANDABLE CARD
+      ----------------------------------------------------------
+    */
+    const expandable =
+      target.closest(
+        CONFIG.selectors.expandable
+      );
+
+    if (expandable) {
+      event.preventDefault();
+
+      toggleExpandable(
+        expandable
+      );
+
+      return;
+    }
+
+
+    /*
+      ----------------------------------------------------------
+      HYDROPONICS
+      ----------------------------------------------------------
+    */
+    const hydroponics =
+      target.closest(
+        CONFIG.selectors.hydroponics
+      );
+
+    if (hydroponics) {
+      event.preventDefault();
+
+      const scene =
+        hydroponics.closest(
+          CONFIG.selectors.scenes
+        );
+
+      toggleHydroponics(
+        hydroponics,
+        scene
+      );
+
+      return;
+    }
+
+
+    /*
+      ----------------------------------------------------------
+      PHOTO
+      ----------------------------------------------------------
+    */
+    const photoControl =
+      target.closest(
+        CONFIG.selectors.photoReveal
+      );
+
+    if (photoControl) {
+      event.preventDefault();
+
+      const scene =
+        photoControl.closest(
+          CONFIG.selectors.scenes
+        );
+
+      revealPhoto(scene);
+
+      return;
+    }
+
+
+    /*
+      ----------------------------------------------------------
+      MUSIC
+      ----------------------------------------------------------
+    */
+    const musicControl =
+      target.closest(
+        CONFIG.selectors.musicToggle
+      );
+
+    if (musicControl) {
+      event.preventDefault();
+
+      await toggleMusic();
+
+      return;
+    }
+
+
+    /*
+      ----------------------------------------------------------
+      CONFESSION
+      ----------------------------------------------------------
+    */
+    const confessionButton =
+      target.closest(
+        "[data-confession-action]"
+      );
+
+    if (confessionButton) {
+      const scene =
+        confessionButton.closest(
+          CONFIG.selectors.scenes
+        );
+
+      const action =
+        confessionButton.dataset
+          .confessionAction;
+
+      if (
+        action === "reveal"
+      ) {
+        event.preventDefault();
+
+        revealConfession(
+          scene
+        );
+
+        return;
+      }
+
+      if (
+        action === "continue"
+      ) {
+        const next =
+          resolveNavigationTarget(
+            confessionButton
+          );
+
+        if (
+          next !== null &&
+          next !== -1
+        ) {
+          event.preventDefault();
+
+          await navigateToIndex(
+            next
+          );
+        }
+
+        return;
+      }
+    }
+
+
+    /*
+      ----------------------------------------------------------
+      REPLAY
+      ----------------------------------------------------------
+    */
+    const replay =
+      target.closest(
+        CONFIG.selectors.replay
+      );
+
+    if (replay) {
+      event.preventDefault();
+
+      await resetExperience();
+
+      return;
+    }
+  };
+
+
+  /* ==========================================================
+     26. KEYBOARD NAVIGATION
+     ========================================================== */
+
+  const handleKeydown = (event) => {
+    /*
+      Do not hijack typing inside form fields.
+    */
+    const active =
+      document.activeElement;
+
+    if (
+      active &&
+      (
+        active.tagName === "INPUT" ||
+        active.tagName === "TEXTAREA" ||
+        active.tagName === "SELECT" ||
+        active.isContentEditable
+      )
+    ) {
+      return;
+    }
+
+    switch (event.key) {
+      case "ArrowRight":
+      case "PageDown":
+        event.preventDefault();
+        void nextScene();
         break;
 
-      case 2:
-        await enterScene2();
+      case "ArrowLeft":
+      case "PageUp":
+        event.preventDefault();
+        void previousScene();
         break;
 
-      case 3:
-        enterScene3();
+      case "Home":
+        event.preventDefault();
+        void goToScene(0);
         break;
 
-      case 4:
-        initializeRevealSystem(4);
+      case "End":
+        event.preventDefault();
+        void goToScene(
+          scenes.length - 1
+        );
         break;
 
-      case 5:
-        initializeHydroponics();
-        break;
-
-      case 6:
-        preparePhoto(6);
-        break;
-
-      case 7:
-        enterScene7();
-        break;
-
-      case 8:
-        await enterScene8();
-        break;
-
-      case 9:
-        enterScene9();
-        break;
-
-      case 10:
-        enterScene10();
+      case " ":
+        /*
+          Space is deliberately NOT used for
+          scene navigation because it should
+          still be usable for buttons/details.
+        */
         break;
 
       default:
         break;
     }
+  };
 
+
+  /* ==========================================================
+     27. NO SCROLL-BASED NAVIGATION
+     ----------------------------------------------------------
+     This is intentional.
+     Scrolling inside a scene is allowed.
+     Scrolling never changes scenes.
+     ========================================================== */
+
+  const preventSceneScrollNavigation = () => {
     /*
-     * General scene reveal hook.
-     */
-    const scene =
-      getScene(sceneNumber);
+      We do NOT attach wheel/touchmove handlers
+      that call nextScene().
 
-    if (scene) {
-      scene.classList.add(
-        "scene-ready"
-      );
-    }
-  }
+      This function exists as documentation and
+      future-proofing for the project architecture.
+    */
+  };
 
 
-  function enterScene1() {
-    const scene =
-      getScene(1);
+  /* ==========================================================
+     28. VIEWPORT HANDLING
+     ========================================================== */
 
-    if (!scene) return;
+  const handleViewportChange = () => {
+    state.viewport.width =
+      window.innerWidth;
 
-    scene.classList.add(
-      "entrance-scene"
-    );
-  }
-
-
-  /* ============================================================
-     28. KEYBOARD NAVIGATION
-     ============================================================ */
-
-  function bindKeyboardNavigation() {
-    document.addEventListener(
-      "keydown",
-      event => {
-        /*
-         * Do not interfere with typing/input.
-         */
-        const target =
-          event.target;
-
-        if (
-          target instanceof HTMLInputElement ||
-          target instanceof HTMLTextAreaElement ||
-          target instanceof HTMLSelectElement ||
-          target?.isContentEditable
-        ) {
-          return;
-        }
-
-        /*
-         * Escape:
-         * only stops active transition animation,
-         * it does NOT change scene.
-         */
-        if (
-          event.key === "Escape"
-        ) {
-          return;
-        }
-
-        /*
-         * ArrowRight / PageDown:
-         * optional desktop convenience.
-         *
-         * Still follows scene navigation logic,
-         * not scroll-based navigation.
-         */
-        if (
-          event.key === "ArrowRight" ||
-          event.key === "PageDown"
-        ) {
-          const current =
-            state.currentScene;
-
-          const next =
-            current + 1;
-
-          const scene =
-            getScene(current);
-
-          if (!scene) return;
-
-          const candidates =
-            $$(
-              "button, a, [role='button']",
-              scene
-            ).filter(
-              candidate =>
-                isNavigationCandidate(
-                  candidate,
-                  current
-                )
-            );
-
-          if (
-            candidates.length > 0
-          ) {
-            event.preventDefault();
-
-            const button =
-              candidates[candidates.length - 1];
-
-            const targetScene =
-              resolveNavigationTarget(
-                button
-              ) || next;
-
-            if (
-              getScene(targetScene)
-            ) {
-              goToScene(
-                targetScene
-              );
-            }
-          }
-        }
-
-        if (
-          event.key === "ArrowLeft" ||
-          event.key === "PageUp"
-        ) {
-          const current =
-            state.currentScene;
-
-          const previous =
-            current - 1;
-
-          if (
-            previous >= 1 &&
-            getScene(previous)
-          ) {
-            event.preventDefault();
-
-            goToScene(
-              previous
-            );
-          }
-        }
-      }
-    );
-  }
-
-
-  /* ============================================================
-     29. TOUCH SAFETY
-     ============================================================ */
-
-  function bindTouchSafety() {
-    document.addEventListener(
-      "touchstart",
-      event => {
-        if (!event.touches?.length) {
-          return;
-        }
-
-        const touch =
-          event.touches[0];
-
-        state.touch.startX =
-          touch.clientX;
-
-        state.touch.startY =
-          touch.clientY;
-
-        state.touch.moved = false;
-      },
-      {
-        passive: true
-      }
-    );
-
-
-    document.addEventListener(
-      "touchmove",
-      event => {
-        if (!event.touches?.length) {
-          return;
-        }
-
-        const touch =
-          event.touches[0];
-
-        const dx =
-          Math.abs(
-            touch.clientX -
-            state.touch.startX
-          );
-
-        const dy =
-          Math.abs(
-            touch.clientY -
-            state.touch.startY
-          );
-
-        if (
-          dx > 12 ||
-          dy > 12
-        ) {
-          state.touch.moved = true;
-        }
-      },
-      {
-        passive: true
-      }
-    );
-
-
-    /*
-     * IMPORTANT:
-     *
-     * We deliberately DO NOT navigate scenes
-     * from swipe / wheel / scroll.
-     *
-     * This is what allows Scene 8 to be freely scrolled.
-     */
-  }
-
-
-  /* ============================================================
-     30. WHEEL SAFETY
-     * ------------------------------------------------------------
-     * No scene navigation here.
-     * Scroll remains scroll.
-     ============================================================ */
-
-  function bindScrollSafety() {
-    /*
-     * We intentionally leave wheel/touch scrolling alone.
-     *
-     * Previous architecture risk:
-     * scroll accidentally becoming scene navigation.
-     *
-     * Current architecture:
-     * click/tap = scene navigation
-     * scroll = reading
-     */
-  }
-
-
-  /* ============================================================
-     31. BUTTON MICRO-INTERACTIONS
-     ============================================================ */
-
-  function initializeButtonMicroInteractions() {
-    const buttons =
-      $$(
-        "button, [role='button'], .button"
-      );
-
-    buttons.forEach(button => {
-      if (
-        button.dataset.microInteractionBound === "true"
-      ) {
-        return;
-      }
-
-      button.dataset.microInteractionBound = "true";
-
-      button.addEventListener(
-        "pointerdown",
-        () => {
-          button.classList.add(
-            "is-pressed"
-          );
-        },
-        {
-          passive: true
-        }
-      );
-
-      const release =
-        () => {
-          button.classList.remove(
-            "is-pressed"
-          );
-        };
-
-      button.addEventListener(
-        "pointerup",
-        release,
-        {
-          passive: true
-        }
-      );
-
-      button.addEventListener(
-        "pointercancel",
-        release,
-        {
-          passive: true
-        }
-      );
-
-      button.addEventListener(
-        "pointerleave",
-        release,
-        {
-          passive: true
-        }
-      );
-    });
-  }
-
-
-  /* ============================================================
-     32. IMAGE SAFETY
-     ============================================================ */
-
-  function initializeImages() {
-    const images =
-      $$("img");
-
-    images.forEach(image => {
-      image.setAttribute(
-        "draggable",
-        "false"
-      );
-
-      image.addEventListener(
-        "contextmenu",
-        event => {
-          /*
-           * We do not completely block context menu.
-           * This is primarily a mobile/drag safety measure.
-           */
-        },
-        {
-          passive: true
-        }
-      );
-    });
-  }
-
-
-  /* ============================================================
-     33. PROGRESS INDICATORS
-     ============================================================ */
-
-  function updateProgressIndicators() {
-    const indicators =
-      $$(
-        [
-          "[data-scene-progress]",
-          ".scene-progress",
-          ".progress-dot"
-        ].join(",")
-      );
-
-    indicators.forEach(
-      indicator => {
-        const target =
-          normalizeSceneTarget(
-            indicator.getAttribute(
-              "data-scene-progress"
-            ) ||
-            indicator.getAttribute(
-              "data-scene"
-            )
-          );
-
-        if (!target) return;
-
-        const active =
-          target === state.currentScene;
-
-        indicator.classList.toggle(
-          "is-active",
-          active
-        );
-
-        indicator.setAttribute(
-          "aria-current",
-          active
-            ? "step"
-            : "false"
-        );
-      }
-    );
-  }
-
-
-  /* ============================================================
-     34. REDUCED MOTION
-     ============================================================ */
-
-  function initializeMotionPreference() {
-    const media =
-      window.matchMedia?.(
-        "(prefers-reduced-motion: reduce)"
-      );
-
-    if (!media) {
-      state.reducedMotion = false;
-      return;
-    }
-
-    state.reducedMotion =
-      media.matches;
-
-    const update =
-      event => {
-        state.reducedMotion =
-          event.matches;
-      };
-
-    try {
-      media.addEventListener(
-        "change",
-        update
-      );
-    } catch {
-      try {
-        media.addListener(update);
-      } catch {
-        // Ignore.
-      }
-    }
-  }
-
-
-  /* ============================================================
-     35. VIEWPORT SAFETY
-     ============================================================ */
-
-  function updateViewportHeight() {
-    const height =
-      window.visualViewport?.height ||
+    state.viewport.height =
       window.innerHeight;
 
     document.documentElement.style.setProperty(
-      "--app-height",
-      `${height}px`
+      "--viewport-width",
+      `${state.viewport.width}px`
     );
-  }
+
+    document.documentElement.style.setProperty(
+      "--viewport-height",
+      `${state.viewport.height}px`
+    );
+
+    /*
+      CSS itself handles layout.
+      JS only provides safe viewport variables.
+    */
+  };
 
 
-  function initializeViewport() {
-    updateViewportHeight();
+  /* ==========================================================
+     29. VISIBILITY / TAB SAFETY
+     ========================================================== */
+
+  const handleVisibilityChange = () => {
+    /*
+      We don't automatically pause music because
+      browsers may behave differently and the
+      emotional state should remain stable.
+
+      But we DO avoid creating duplicate playback.
+    */
+
+    if (
+      document.visibilityState === "hidden"
+    ) {
+      return;
+    }
+
+    updateMusicUI();
+  };
+
+
+  /* ==========================================================
+     30. AUDIO ERROR HANDLING
+     ========================================================== */
+
+  const setupAudioDiagnostics = () => {
+    [audio1, audio2]
+      .filter(Boolean)
+      .forEach((audio) => {
+        audio.addEventListener(
+          "error",
+          () => {
+            console.warn(
+              `[Bolu Ubi] Audio error: ${audio.id}`
+            );
+
+            announce(
+              "Musiknya belum tersedia / belum bisa diputar."
+            );
+          }
+        );
+
+        audio.addEventListener(
+          "play",
+          updateMusicUI
+        );
+
+        audio.addEventListener(
+          "pause",
+          updateMusicUI
+        );
+
+        audio.addEventListener(
+          "ended",
+          updateMusicUI
+        );
+      });
+  };
+
+
+  /* ==========================================================
+     31. IMAGE SAFETY
+     ========================================================== */
+
+  const setupImageSafety = () => {
+    const images =
+      $$("img");
+
+    images.forEach((image) => {
+      /*
+        Native lazy loading for non-critical images.
+      */
+      if (
+        !image.hasAttribute(
+          "loading"
+        )
+      ) {
+        image.loading =
+          "lazy";
+      }
+
+      /*
+        Prevent broken image from destroying
+        layout.
+      */
+      image.addEventListener(
+        "error",
+        () => {
+          image.classList.add(
+            "is-broken"
+          );
+
+          console.warn(
+            "[Bolu Ubi] Image gagal dimuat:",
+            image.currentSrc ||
+              image.src
+          );
+        }
+      );
+    });
+  };
+
+
+  /* ==========================================================
+     32. INITIAL SCENE DISCOVERY
+     ========================================================== */
+
+  const determineInitialScene = () => {
+    /*
+      Explicit HTML preference:
+      <body data-start-scene="opening">
+    */
+    const requested =
+      document.body.dataset.startScene;
+
+    if (requested) {
+      const index =
+        getIndexForTarget(
+          requested
+        );
+
+      if (
+        index >= 0
+      ) {
+        return index;
+      }
+    }
+
+    /*
+      Otherwise first scene.
+    */
+    return 0;
+  };
+
+
+  /* ==========================================================
+     33. BIND EVENTS
+     ========================================================== */
+
+  const bindEvents = () => {
+    document.addEventListener(
+      "click",
+      handleClick
+    );
+
+    document.addEventListener(
+      "keydown",
+      handleKeydown
+    );
 
     window.addEventListener(
       "resize",
-      updateViewportHeight,
+      handleViewportChange,
       {
         passive: true
       }
     );
 
-    if (
-      window.visualViewport
-    ) {
-      window.visualViewport.addEventListener(
-        "resize",
-        updateViewportHeight,
-        {
-          passive: true
-        }
-      );
-    }
-  }
+    window.addEventListener(
+      "orientationchange",
+      handleViewportChange,
+      {
+        passive: true
+      }
+    );
 
-
-  /* ============================================================
-     36. VISIBILITY CHANGE / TAB SAFETY
-     ============================================================ */
-
-  function bindVisibilitySafety() {
     document.addEventListener(
       "visibilitychange",
+      handleVisibilityChange
+    );
+
+    /*
+      Prevent accidental browser restoration
+      from putting the page halfway through.
+    */
+    if (
+      "scrollRestoration" in history
+    ) {
+      try {
+        history.scrollRestoration =
+          "manual";
+      } catch {}
+    }
+
+    window.addEventListener(
+      "beforeunload",
       () => {
-        /*
-         * Do not restart music automatically when
-         * returning to the tab.
-         *
-         * Browser/user interaction should remain
-         * in control.
-         */
-        if (
-          document.hidden
-        ) {
-          return;
+        if (audio1) {
+          safePause(audio1);
+        }
+
+        if (audio2) {
+          safePause(audio2);
         }
       }
     );
-  }
+  };
 
 
-  /* ============================================================
-     37. DEBUG HELPERS
-     ============================================================ */
+  /* ==========================================================
+     34. INITIALIZATION
+     ========================================================== */
 
-  function exposeDebugAPI() {
-    /*
-     * Development helper.
-     *
-     * It does not alter the experience.
-     */
-    window.BoluUbi = {
-      state,
+  const initialize = async () => {
+    try {
+      /*
+        ------------------------------------------
+        STEP 1
+        ------------------------------------------
+        Build scene map before anything else.
+      */
+      buildSceneMap();
 
-      goToScene,
-
-      getScene,
-
-      resolveNavigationTarget,
-
-      getCurrentScene: () =>
-        state.currentScene,
-
-      next: () =>
-        goToScene(
-          state.currentScene + 1
-        ),
-
-      previous: () =>
-        goToScene(
-          state.currentScene - 1
-        ),
-
-      stopMusic: async () => {
-        await stopTrack(
-          "music1",
-          true
+      /*
+        If there are no scenes, don't crash.
+      */
+      if (!scenes.length) {
+        console.warn(
+          "[Bolu Ubi] Tidak ada .scene yang ditemukan."
         );
 
-        await stopTrack(
-          "music2",
-          true
+        return;
+      }
+
+      /*
+        ------------------------------------------
+        STEP 2
+        ------------------------------------------
+        Determine initial scene.
+      */
+      state.currentSceneIndex =
+        determineInitialScene();
+
+      /*
+        ------------------------------------------
+        STEP 3
+        ------------------------------------------
+        Progressive enhancement.
+      */
+      initializeProgressiveEnhancement();
+
+      /*
+        ------------------------------------------
+        STEP 4
+        ------------------------------------------
+        Audio.
+      */
+      prepareAudio();
+      setupAudioDiagnostics();
+
+      /*
+        ------------------------------------------
+        STEP 5
+        ------------------------------------------
+        UI systems.
+      */
+      updateProgress();
+
+      initializeExpandableElements();
+
+      setupImageSafety();
+
+      handleViewportChange();
+
+      /*
+        ------------------------------------------
+        STEP 6
+        ------------------------------------------
+        Scene-specific systems that must exist
+        before user interaction.
+      */
+      scenes.forEach((scene) => {
+        setupTimeline(scene);
+        setupHydroponics(scene);
+        setupPhoto(scene);
+        setupConfessionInteraction(scene);
+      });
+
+      /*
+        ------------------------------------------
+        STEP 7
+        ------------------------------------------
+        Event listeners.
+      */
+      bindEvents();
+
+      preventSceneScrollNavigation();
+
+      /*
+        ------------------------------------------
+        STEP 8
+        ------------------------------------------
+        Make sure only initial scene is active.
+      */
+      scenes.forEach(
+        (scene, index) => {
+          scene.classList.toggle(
+            "is-active",
+            index ===
+              state.currentSceneIndex
+          );
+        }
+      );
+
+      updateAccessibility(
+        scenes[
+          state.currentSceneIndex
+        ]
+      );
+
+      /*
+        ------------------------------------------
+        STEP 9
+        ------------------------------------------
+        Initial scene reveal.
+      */
+      await handleSceneEnter(
+        scenes[
+          state.currentSceneIndex
+        ]
+      );
+
+      /*
+        ------------------------------------------
+        STEP 10
+        ------------------------------------------
+        Mark app ready.
+      */
+      state.ready = true;
+
+      root.classList.add(
+        "app-ready"
+      );
+
+      document.documentElement.classList.add(
+        "app-ready"
+      );
+
+      /*
+        ------------------------------------------
+        STEP 11
+        ------------------------------------------
+        Debug surface.
+      */
+      exposeDebugAPI();
+
+      console.info(
+        "%cBolu Ubi 🐣",
+        "font-size:20px;font-weight:bold;"
+      );
+
+      console.info(
+        "Website engine initialized successfully."
+      );
+
+    } catch (error) {
+      /*
+        CRITICAL:
+        One JS error must NEVER leave the
+        website completely blank.
+
+        We intentionally catch initialization
+        errors and restore first-scene visibility.
+      */
+
+      console.error(
+        "[Bolu Ubi] Initialization error:",
+        error
+      );
+
+      recoverFromInitializationError();
+    }
+  };
+
+
+  /* ==========================================================
+     35. ERROR RECOVERY
+     ========================================================== */
+
+  const recoverFromInitializationError = () => {
+    /*
+      Make sure first scene remains visible.
+    */
+    if (scenes.length) {
+      scenes.forEach(
+        (scene, index) => {
+          scene.classList.toggle(
+            "is-active",
+            index === 0
+          );
+
+          scene.setAttribute(
+            "aria-hidden",
+            index === 0
+              ? "false"
+              : "true"
+          );
+
+          scene.removeAttribute(
+            "inert"
+          );
+        }
+      );
+    }
+
+    /*
+      Remove potentially dangerous loading state.
+    */
+    root.classList.remove(
+      "is-loading"
+    );
+
+    document.documentElement.classList.add(
+      "js-recovery"
+    );
+
+    /*
+      Do not attempt autoplay.
+      User can still interact with visible
+      HTML.
+    */
+  };
+
+
+  /* ==========================================================
+     36. DEBUG API
+     ----------------------------------------------------------
+     Open DevTools console and use:
+
+       BoluUbi.inspect()
+
+       BoluUbi.next()
+
+       BoluUbi.previous()
+
+       BoluUbi.go("photo")
+
+       BoluUbi.go("confession")
+
+       BoluUbi.music()
+
+       BoluUbi.music2()
+
+       BoluUbi.reset()
+
+     This is intentionally exposed only for
+     debugging and can be removed before deployment.
+     ========================================================== */
+
+  const exposeDebugAPI = () => {
+    window.BoluUbi = {
+      inspect() {
+        return {
+          ready: state.ready,
+          currentScene:
+            getSceneName(
+              scenes[
+                state.currentSceneIndex
+              ]
+            ),
+          currentSceneIndex:
+            state.currentSceneIndex,
+
+          totalScenes:
+            scenes.length,
+
+          music: {
+            current:
+              state.music.current,
+
+            started:
+              state.music.started,
+
+            music1Played:
+              state.music.music1Played,
+
+            music2Played:
+              state.music.music2Played,
+
+            music1Paused:
+              audio1
+                ? audio1.paused
+                : null,
+
+            music2Paused:
+              audio2
+                ? audio2.paused
+                : null
+          },
+
+          typing: {
+            active:
+              state.typing.active
+          },
+
+          viewport: {
+            width:
+              state.viewport.width,
+
+            height:
+              state.viewport.height
+          }
+        };
+      },
+
+      next() {
+        return nextScene();
+      },
+
+      previous() {
+        return previousScene();
+      },
+
+      go(target) {
+        return goToScene(target);
+      },
+
+      music() {
+        return startMusic1();
+      },
+
+      music2() {
+        return startMusic2();
+      },
+
+      pauseMusic() {
+        if (audio1) {
+          safePause(audio1);
+        }
+
+        if (audio2) {
+          safePause(audio2);
+        }
+
+        updateMusicUI();
+      },
+
+      reset() {
+        return resetExperience();
+      },
+
+      type(sceneName) {
+        const scene =
+          getSceneByName(
+            sceneName
+          );
+
+        if (!scene) {
+          return Promise.resolve(
+            false
+          );
+        }
+
+        return runTypingInScene(
+          scene
         );
       }
     };
-  }
+  };
 
 
-  /* ============================================================
-     38. FAILSAFE
-     ============================================================ */
+  /* ==========================================================
+     37. GLOBAL ERROR GUARD
+     ----------------------------------------------------------
+     Prevent one asynchronous error from destroying
+     the entire interactive experience.
+     ========================================================== */
 
-  function installGlobalErrorSafety() {
-    window.addEventListener(
-      "error",
-      event => {
-        /*
-         * We log the error but DO NOT replace the website
-         * with an error screen.
-         */
-        console.error(
-          "[Bolu Ubi] Runtime error:",
-          event.error || event.message
-        );
-      }
-    );
-
-    window.addEventListener(
-      "unhandledrejection",
-      event => {
-        console.error(
-          "[Bolu Ubi] Unhandled promise rejection:",
-          event.reason
-        );
-      }
-    );
-  }
-
-
-  /* ============================================================
-     39. INITIAL SCENE
-     ============================================================ */
-
-  function determineInitialScene() {
-    /*
-     * Prefer explicit data.
-     */
-    const explicit =
-      document.body.getAttribute(
-        "data-start-scene"
+  window.addEventListener(
+    "error",
+    (event) => {
+      console.error(
+        "[Bolu Ubi] Runtime error:",
+        event.error ||
+          event.message
       );
 
-    const explicitNumber =
-      normalizeSceneTarget(
-        explicit
-      );
-
-    if (
-      explicitNumber &&
-      getScene(explicitNumber)
-    ) {
-      return explicitNumber;
+      /*
+        We deliberately don't display a scary
+        error message to the recipient.
+      */
     }
-
-    /*
-     * Otherwise use Scene 1.
-     */
-    if (
-      getScene(1)
-    ) {
-      return 1;
-    }
-
-    /*
-     * Last resort:
-     * first discovered scene.
-     */
-    if (
-      state.scenes.length
-    ) {
-      return state.scenes[0].number;
-    }
-
-    return 1;
-  }
+  );
 
 
-  function applyInitialScene() {
-    state.currentScene =
-      determineInitialScene();
-
-    prepareScenes();
-
-    const initial =
-      getScene(
-        state.currentScene
-      );
-
-    if (initial) {
-      initial.classList.add(
-        CONFIG.activeClass,
-        "scene-ready"
-      );
-
-      initial.setAttribute(
-        "aria-hidden",
-        "false"
-      );
-
-      resetSceneScroll(
-        initial
+  window.addEventListener(
+    "unhandledrejection",
+    (event) => {
+      console.error(
+        "[Bolu Ubi] Promise error:",
+        event.reason
       );
     }
-
-    updateDocumentTitle(
-      state.currentScene
-    );
-
-    updateProgressIndicators();
-  }
+  );
 
 
-  /* ============================================================
-     40. INITIALIZE
-     ============================================================ */
-
-  async function initialize() {
-    if (state.initialized) {
-      return;
-    }
-
-    state.initialized = true;
-
-    /*
-     * Motion preference first.
-     */
-    initializeMotionPreference();
-
-    /*
-     * Discover scenes.
-     */
-    discoverScenes();
-
-    if (
-      state.scenes.length === 0
-    ) {
-      console.warn(
-        "[Bolu Ubi] No scenes were found. " +
-        "Expected .scene, [data-scene], or scene-* elements."
-      );
-
-      return;
-    }
-
-    /*
-     * Prepare initial scene.
-     */
-    applyInitialScene();
-
-    /*
-     * Audio objects are prepared but NEVER played here.
-     */
-    initializeAudio();
-
-    /*
-     * Navigation.
-     */
-    bindNavigationSystem();
-
-    /*
-     * Keyboard convenience.
-     */
-    bindKeyboardNavigation();
-
-    /*
-     * Touch safety.
-     */
-    bindTouchSafety();
-
-    /*
-     * Wheel intentionally does nothing.
-     */
-    bindScrollSafety();
-
-    /*
-     * UI micro interactions.
-     */
-    initializeButtonMicroInteractions();
-
-    /*
-     * Images.
-     */
-    initializeImages();
-
-    /*
-     * Viewport.
-     */
-    initializeViewport();
-
-    /*
-     * Visibility.
-     */
-    bindVisibilitySafety();
-
-    /*
-     * Runtime error safety.
-     */
-    installGlobalErrorSafety();
-
-    /*
-     * Debug API.
-     */
-    exposeDebugAPI();
-
-    /*
-     * Scene-specific initialization that should exist
-     * even before navigation.
-     */
-    initializeRevealSystem(4);
-    initializeHydroponics();
-    preparePhoto(6);
-
-    /*
-     * Small final delay lets the browser paint the
-     * first scene before any optional work begins.
-     */
-    await sleep(
-      state.reducedMotion
-        ? 0
-        : 50
-    );
-
-    console.info(
-      "[Bolu Ubi] Story engine initialized.",
-      {
-        scenes:
-          state.scenes.map(
-            scene => scene.number
-          ),
-        initialScene:
-          state.currentScene
-      }
-    );
-  }
-
-
-  /* ============================================================
-     41. DOM READY
-     ============================================================ */
+  /* ==========================================================
+     38. START
+     ========================================================== */
 
   if (
     document.readyState === "loading"
